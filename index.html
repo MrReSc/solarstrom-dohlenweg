@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffce32">
+    <title>Solarstrom am Dohlenweg</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="calculator.js" defer></script>
+    <script src="settlement-calculator.js" defer></script>
+    <script src="explanation.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <svg width="0" height="0" class="symbols" aria-hidden="true">
+      <symbol id="solar-icon" viewBox="0 0 24 24">
+        <path d="M13.5 1.5 4 13.8h6.6L9 22.5 19.5 9.6h-7z" fill="#ffd21f" stroke="#17211c" stroke-width="1.6" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="pv-icon" viewBox="0 0 24 24">
+        <path d="M13.5 1.5 4 13.8h6.6L9 22.5 19.5 9.6h-7z" fill="currentColor"/>
+      </symbol>
+      <symbol id="heat-pump-icon" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="15" rx="2"/>
+          <path d="M6 19v2M18 19v2"/>
+          <circle cx="12" cy="11.5" r="4.8"/>
+          <path d="M12 6.7v9.6M7.2 11.5h9.6"/>
+        </g>
+      </symbol>
+    </svg>
+
+    <main>
+      <div class="price-band" id="price-result" data-outcome="pending">
+        <div class="shell">
+          <h1>Solarstrom am Dohlenweg</h1>
+          <noscript><p>Aktiviere JavaScript, um den Rechner zu verwenden.</p></noscript>
+          <section class="price" aria-labelledby="price-title">
+            <div class="price-main">
+              <h2 id="price-title">Preis für Solarstrom</h2>
+              <p id="price-amount" class="price-amount" hidden><span id="price-number"></span> <span class="currency">Rp./kWh</span></p>
+            </div>
+            <div class="price-middle">
+              <p id="price-headline" class="price-headline" hidden></p>
+              <div id="price-values" hidden>
+                <div class="price-control" id="price-control">
+                  <div id="fair-marker" aria-hidden="true"><span class="fair-label">Fair <span id="fair-price"></span></span><span class="fair-tick"></span></div>
+                  <input type="range" id="price-slider" step="any" aria-labelledby="price-title">
+                </div>
+                <div class="price-ends">
+                  <span><strong id="price-feed-in"></strong><br>Einspeisung</span>
+                  <button id="use-fair-price" class="band-button" type="button" hidden>Fairen Preis verwenden</button>
+                  <span><strong id="price-grid"></strong><br>Netzstrom</span>
+                </div>
+              </div>
+              <div class="price-note" id="price-note">
+                <p id="price-context"></p>
+                <button id="next-incomplete" class="band-button" type="button" hidden>Nächstes offenes Haus</button>
+              </div>
+            </div>
+            <dl id="price-breakdown" class="price-breakdown" hidden>
+              <div><dt>Lohnt sich für</dt><dd id="price-positive-count"></dd></div>
+              <div><dt>Vorteil der Siedlung</dt><dd id="price-total"></dd></div>
+            </dl>
+            <span id="price-status" class="sr-only" role="status" aria-atomic="true"></span>
+          </section>
+        </div>
+      </div>
+
+      <div class="shell">
+      <div class="settlement-overview">
+        <section class="map-column" aria-labelledby="overview-title">
+          <div class="section-heading">
+            <h2 id="overview-title">Wähle ein Haus</h2>
+          </div>
+          <div class="map-viewport" id="map-viewport" role="region" aria-label="Häuser im Lageplan">
+            <div class="site-map" id="site-map">
+              <img class="site-map-image" id="site-map-image" src="lageplan.png"
+                width="891" height="994" alt="" draggable="false">
+            </div>
+          </div>
+          <div class="map-legend">
+            <span class="map-key" data-key="gain" hidden><span class="map-swatch" data-outcome="gain"></span> Lohnt sich</span>
+            <span class="map-key" data-key="loss" hidden><span class="map-swatch" data-outcome="loss"></span> Lohnt sich nicht</span>
+            <span class="map-key" data-key="ready" hidden><span class="map-swatch" data-outcome="ready"></span> Erfasst</span>
+            <span class="map-key" data-key="missing" hidden><span class="map-swatch" data-outcome="missing"></span> Angaben fehlen</span>
+            <span class="map-key" data-key="inactive" hidden><span class="map-swatch" data-outcome="inactive"></span> Macht nicht mit</span>
+            <span class="map-key"><svg width="17" height="17" aria-hidden="true"><use href="#solar-icon"/></svg> Solaranlage</span>
+          </div>
+          <p class="map-source">Quelle: Amtliche Vermessung Kanton Thurgau, © Amt für Geoinformation Kanton Thurgau, via <a href="https://map.geo.admin.ch">map.geo.admin.ch</a></p>
+          <p id="map-image-error" class="map-note" hidden>Die Karte konnte nicht geladen werden. Wähle das Haus im Diagramm.</p>
+        </section>
+
+        <section class="house-editor" aria-labelledby="house-title">
+          <div class="section-heading">
+            <h2 id="house-title" tabindex="-1">Dohlenweg 4</h2>
+          </div>
+          <label class="switch-row">Macht mit <input type="checkbox" role="switch" id="house-active"></label>
+          <p class="house-result" id="house-result"><strong id="house-result-amount"></strong> <span id="house-result-label"></span></p>
+
+          <div id="house-fields" role="group" aria-label="Stromangaben">
+            <div class="field-group">
+              <div class="field-row">
+                <label for="house-consumption">Stromverbrauch pro Jahr</label>
+                <div class="unit-field">
+                  <input type="text" inputmode="decimal" id="house-consumption" autocomplete="off" aria-describedby="consumption-hint house-result">
+                  <span>kWh</span>
+                </div>
+              </div>
+              <p class="control-hint" id="consumption-hint">Gesamter Verbrauch inklusive Wärmepumpe und selbst genutztem Solarstrom.</p>
+              <fieldset class="segments">
+                <legend>Tagsüber zuhause</legend>
+                <label><input type="radio" name="profile" value="low"><span>Wenig</span></label>
+                <label><input type="radio" name="profile" value="medium"><span>Mittel</span></label>
+                <label><input type="radio" name="profile" value="high"><span>Viel</span></label>
+              </fieldset>
+            </div>
+            <div class="field-group">
+              <label class="switch-row">Wärmepumpe <input type="checkbox" role="switch" id="house-heat-pump"></label>
+              <div id="heat-pump-fields">
+                <div class="field-row">
+                  <label for="house-heat-pump-kwh">Verbrauch</label>
+                  <div class="unit-field">
+                    <input type="text" inputmode="decimal" id="house-heat-pump-kwh" autocomplete="off" aria-describedby="house-result">
+                    <span>kWh</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="switch-row">Solaranlage <input type="checkbox" role="switch" id="house-pv"></label>
+              <div id="solar-fields">
+                <div class="field-row">
+                  <label for="house-capacity">Anlagengrösse</label>
+                  <div class="unit-field">
+                    <input type="text" inputmode="decimal" id="house-capacity" autocomplete="off" aria-describedby="house-result">
+                    <span>kWp</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="benefits" aria-labelledby="benefits-title">
+          <div class="section-heading">
+            <h2 id="benefits-title">Vorteil pro Haus</h2>
+            <span class="unit-note">CHF / Jahr</span>
+          </div>
+          <div class="benefit-rows" id="benefit-rows" role="group" aria-labelledby="benefits-title"></div>
+        </section>
+      </div>
+
+      <details class="calculation">
+        <summary>
+          <span class="summary-title">Berechnung im Detail</span>
+          <span class="disclosure-icon" aria-hidden="true"></span>
+        </summary>
+        <div class="details-content">
+          <section class="assumptions" aria-labelledby="assumptions-title">
+            <h2 id="assumptions-title">Annahmen</h2>
+            <div class="assumptions-fields">
+              <label for="settlement-tariff">Stromtarif</label>
+              <select id="settlement-tariff"></select>
+              <div class="custom-price" id="custom-price" hidden>
+                <label for="settlement-custom-price">Netzstrompreis<span class="control-hint">inkl. MWST und Abgaben</span></label>
+                <div class="unit-field">
+                  <input type="text" inputmode="decimal" id="settlement-custom-price" autocomplete="off">
+                  <span>Rp./kWh</span>
+                </div>
+              </div>
+              <label for="settlement-feed-in">Einspeisevergütung</label>
+              <div class="unit-field">
+                <input type="text" inputmode="decimal" id="settlement-feed-in" autocomplete="off">
+                <span>Rp./kWh</span>
+              </div>
+              <label for="settlement-yield">Solarertrag pro Jahr</label>
+              <div class="unit-field">
+                <input type="text" inputmode="decimal" id="settlement-yield" autocomplete="off">
+                <span>kWh/kWp</span>
+              </div>
+            </div>
+            <dl class="tariff-breakdown">
+              <div id="grid-price-row"><dt>Netzstrom inkl. MWST und Abgaben</dt><dd id="settlement-grid-price"></dd></div>
+              <div><dt>Gebühr pro Haus und Jahr</dt><dd id="settlement-fee"></dd></div>
+            </dl>
+          </section>
+
+          <p id="detail-pending" class="monthly-section">Die Tabellen erscheinen, sobald alle Angaben vollständig sind.</p>
+          <div id="detail-results" hidden>
+            <section class="monthly-section" aria-labelledby="house-results-title">
+              <h2 id="house-results-title">Ergebnis pro Haus bei <span id="house-results-price"></span></h2>
+              <div class="table-scroll" tabindex="0" role="region" aria-labelledby="house-results-title">
+                <table>
+                  <thead><tr><th scope="col">Dohlenweg</th><th scope="col">Verbrauch<br><span>kWh</span></th><th scope="col">Eigene PV<br><span>kWh</span></th><th scope="col">Nachbarstrom<br><span>kWh</span></th><th scope="col">Netzstrom<br><span>kWh</span></th><th scope="col">Verkauft<br><span>kWh</span></th><th scope="col">Eingespeist<br><span>kWh</span></th><th scope="col">Kosten ohne<br><span>CHF</span></th><th scope="col">Kosten mit<br><span>CHF</span></th><th scope="col">Vorteil<br><span>CHF</span></th></tr></thead>
+                  <tbody id="settlement-house-rows"></tbody>
+                </table>
+              </div>
+              <p class="table-note icon-legend">
+                <span><svg class="equipment-icon" aria-hidden="true"><use href="#pv-icon"/></svg> Solaranlage</span>
+                <span><svg class="equipment-icon" aria-hidden="true"><use href="#heat-pump-icon"/></svg> Wärmepumpe</span>
+                <span>Negative Kosten sind ein Erlös.</span>
+              </p>
+            </section>
+            <section class="monthly-section" aria-labelledby="monthly-title">
+              <h2 id="monthly-title">Siedlung pro Monat</h2>
+              <div class="table-scroll" tabindex="0" role="region" aria-labelledby="monthly-title">
+                <table>
+                  <thead><tr><th scope="col">Monat</th><th scope="col">Verbrauch<br><span>kWh</span></th><th scope="col">Produktion<br><span>kWh</span></th><th scope="col">Eigene PV<br><span>kWh</span></th><th scope="col">Nachbarstrom<br><span>kWh</span></th><th scope="col">Netzstrom<br><span>kWh</span></th><th scope="col">Eingespeist<br><span>kWh</span></th></tr></thead>
+                  <tbody id="settlement-month-rows"></tbody>
+                  <tfoot id="settlement-annual-row"></tfoot>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <section class="monthly-section" aria-labelledby="steps-title">
+            <h2 id="steps-title">Schritt für Schritt</h2>
+            <p>Wähle ein Haus und einen Monat. Öffne einen Schritt, um die Erklärung zu sehen. Grau steht die Formel, gelb die Rechnung mit deinen Angaben.</p>
+            <div class="step-controls">
+              <label>Haus <select id="step-house"></select></label>
+              <label>Monat <select id="step-month"></select></label>
+              <button id="toggle-steps" class="text-button" type="button">Alle öffnen</button>
+            </div>
+            <div id="steps"></div>
+            <p class="table-note">Angezeigte Zahlen sind gerundet. Gerechnet wird mit den genauen Werten, deshalb sind beim Nachrechnen kleine Abweichungen möglich.</p>
+          </section>
+        </div>
+      </details>
+
+      <footer class="data-controls">
+        <p class="data-status">Die vorausgefüllten Angaben sind Schätzungen. Ersetze sie für dein Haus durch deine eigenen Werte.</p>
+        <p id="storage-status" role="status"></p>
+        <button id="export-data" class="text-button" type="button">Exportieren</button>
+        <button id="import-data" class="text-button" type="button">Importieren</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+        <p id="import-status" class="data-status" role="status" hidden></p>
+      </footer>
+
+      <dialog id="import-dialog" aria-labelledby="import-title">
+        <form method="dialog">
+          <h2 id="import-title">Angaben aus Datei übernehmen?</h2>
+          <p>Die Datei ersetzt die aktuellen Angaben aller 17 Häuser.</p>
+          <div class="dialog-actions">
+            <button class="secondary-button" value="cancel" autofocus>Abbrechen</button>
+            <button class="primary-button" value="replace">Angaben ersetzen</button>
+          </div>
+        </form>
+      </dialog>
+      </div>
+    </main>
+  </body>
+</html>
