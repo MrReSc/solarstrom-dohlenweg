@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { calculatePrices } = require("./calculator.js");
 const {
-  HOUSE_NUMBERS, initialState, readState, missingFor, calculateSettlement,
+  HOUSE_NUMBERS, initialState, emptyState, readState, missingFor, calculateSettlement,
 } = require("./settlement-calculator.js");
 
 // Die Tests sollen nicht von den geschätzten Startwerten abhängen, die sich jederzeit ändern dürfen.
@@ -41,6 +41,15 @@ const calculate = (houses, overrides = {}) => calculateSettlement({
   ...blankState(), tariffYear: "2026", houses, ...overrides,
 });
 
+test("leert alle Häuser so, dass jedes als offen gilt und der Import den Zustand akzeptiert", () => {
+  const state = emptyState();
+  assert.deepEqual(readState(JSON.parse(JSON.stringify(state))), state);
+  assert.ok(state.houses.every(({ active, hasPv, hasHeatPump }) => active && !hasPv && !hasHeatPump));
+  const result = calculateSettlement(state);
+  assert.equal(result.status, "incomplete");
+  assert.deepEqual(result.missing, HOUSE_NUMBERS);
+});
+
 test("ordnet sieben PV-Anlagen und zehn reine Bezüger den richtigen Adressen zu", () => {
   const state = blankState();
   assert.deepEqual(state.houses.map(({ number }) => number), HOUSE_NUMBERS);
@@ -55,7 +64,7 @@ test("ordnet sieben PV-Anlagen und zehn reine Bezüger den richtigen Adressen zu
 test("liefert mit den Startwerten sofort ein Ergebnis, das auch der Import akzeptiert", () => {
   const state = initialState();
   assert.deepEqual(readState(JSON.parse(JSON.stringify(state))), state);
-  assert.deepEqual(state.houses.filter(({ active }) => !active).map(({ number }) => number), [6, 20, 11]);
+  assert.deepEqual(state.houses.filter(({ active }) => !active).map(({ number }) => number), [6]);
   assert.deepEqual(state.houses.filter(({ hasHeatPump }) => hasHeatPump).map(({ number }) => number), [4, 13]);
   const result = calculateSettlement(state);
   assert.notEqual(result.status, "incomplete");

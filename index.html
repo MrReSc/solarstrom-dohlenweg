@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffce32">
     <title>Solarstrom am Dohlenweg</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
     <script src="calculator.js" defer></script>
     <script src="settlement-calculator.js" defer></script>
@@ -232,17 +233,19 @@
         <p id="storage-status" role="status"></p>
         <button id="export-data" class="text-button" type="button">Exportieren</button>
         <button id="import-data" class="text-button" type="button">Importieren</button>
+        <button id="reset-initial" class="text-button" type="button">Auf Startwerte zurücksetzen</button>
+        <button id="reset-empty" class="text-button" type="button">Alle Angaben leeren</button>
         <input id="import-file" type="file" accept=".json,application/json" hidden>
         <p id="import-status" class="data-status" role="status" hidden></p>
       </footer>
 
-      <dialog id="import-dialog" aria-labelledby="import-title">
+      <dialog id="replace-dialog" aria-labelledby="replace-title" aria-describedby="replace-text">
         <form method="dialog">
-          <h2 id="import-title">Angaben aus Datei übernehmen?</h2>
-          <p>Die Datei ersetzt die aktuellen Angaben aller 17 Häuser.</p>
+          <h2 id="replace-title"></h2>
+          <p id="replace-text"></p>
           <div class="dialog-actions">
             <button class="secondary-button" value="cancel" autofocus>Abbrechen</button>
-            <button class="primary-button" value="replace">Angaben ersetzen</button>
+            <button id="replace-confirm" class="primary-button" value="replace"></button>
           </div>
         </form>
       </dialog>

@@ -17,10 +17,8 @@ test("verwendet die veröffentlichten Basistarife mit MWST", () => {
   }
 });
 
-test("wechselt das Standardtarifjahr um Mitternacht in der Schweiz", () => {
-  assert.equal(getDefaultTariffYear(new Date("2026-12-31T22:59:59Z")), "2026");
-  assert.equal(getDefaultTariffYear(new Date("2026-12-31T23:00:00Z")), "2027");
-  assert.equal(getDefaultTariffYear(new Date("2028-01-01T00:00:00Z")), "2027");
+test("verwendet den neusten Thurplus Tarif als Standard", () => {
+  assert.equal(getDefaultTariffYear(), "2027");
 });
 
 test("akzeptiert Schweizer Zahlenformate und weist ungültige Werte zurück", () => {

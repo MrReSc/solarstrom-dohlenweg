@@ -25,16 +25,9 @@ const solarCalculator = (() => {
     },
   };
 
-  function getDefaultTariffYear(now = new Date()) {
-    const parts = new Intl.DateTimeFormat("de-CH", {
-      year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Europe/Zurich",
-    }).formatToParts(now);
-    const date = ["year", "month", "day"]
-      .map((type) => parts.find((part) => part.type === type).value)
-      .join("-");
-
-    const years = Object.keys(TARIFFS);
-    return years.findLast((year) => TARIFFS[year].validFrom <= date) ?? years[0];
+  // Die Abrechnung blickt nach vorne, deshalb gilt der neuste veröffentlichte Tarif auch vor seinem Gültigkeitsbeginn.
+  function getDefaultTariffYear() {
+    return Object.keys(TARIFFS).at(-1);
   }
 
   function parseConsumption(input) {

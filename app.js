@@ -1,7 +1,7 @@
 "use strict";
 
 const { TARIFFS, MONTH_NAMES, parseConsumption } = solarCalculator;
-const { FEE_CHF, CUSTOM_TARIFF, gridPriceFor, initialState, readState, isAmount, isWorthwhile, isHeatPumpTooHigh, missingFor, calculateSettlement } = settlementCalculator;
+const { FEE_CHF, CUSTOM_TARIFF, gridPriceFor, initialState, emptyState, readState, isAmount, isWorthwhile, isHeatPumpTooHigh, missingFor, calculateSettlement } = settlementCalculator;
 
 const { explain } = calculationExplanation;
 
@@ -73,7 +73,7 @@ const profiles = [...document.querySelectorAll('input[name="profile"]')];
 const stepHouse = byId("step-house");
 const stepMonth = byId("step-month");
 const importFile = byId("import-file");
-const importDialog = byId("import-dialog");
+const replaceDialog = byId("replace-dialog");
 const importStatus = byId("import-status");
 const settingFields = [["settlement-custom-price", "gridPriceRp"], ["settlement-feed-in", "feedInRp"], ["settlement-yield", "yieldKwhPerKwp"]];
 const houseButtons = new Map();
@@ -82,7 +82,8 @@ const openSteps = new Set();
 let state = initialState();
 let selectedNumber = state.houses[0].number;
 let calculation;
-let pendingImport;
+// Import und Zurücksetzen ersetzen alle Angaben. Deshalb laufen sie über dieselbe Bestätigung.
+let pendingReplace;
 
 function tableRow(heading, values) {
   const row = document.createElement("tr");
@@ -711,27 +712,57 @@ importFile.addEventListener("change", async () => {
     return;
   }
 
+  let imported;
   try {
-    pendingImport = readState(JSON.parse(await file.text()));
+    imported = readState(JSON.parse(await file.text()));
   } catch (error) {
     const message = error instanceof SyntaxError ? "Die Datei enthält kein gültiges JSON." : error.message;
     report(importStatus, `Import fehlgeschlagen. ${message}`, true);
     return;
   }
 
-  importDialog.returnValue = "cancel";
-  importDialog.showModal();
+  confirmReplace({
+    state: imported, origin: byId("import-data"),
+    title: "Angaben aus Datei übernehmen?",
+    text: "Die Datei ersetzt die aktuellen Angaben aller 17 Häuser.",
+    action: "Angaben ersetzen",
+    done: "Die Angaben wurden aus der Datei übernommen.",
+  });
 });
-importDialog.addEventListener("close", () => {
-  if (importDialog.returnValue === "replace" && pendingImport) {
-    state = pendingImport;
+byId("reset-initial").addEventListener("click", () => confirmReplace({
+  state: initialState(), origin: byId("reset-initial"),
+  title: "Auf Startwerte zurücksetzen?",
+  text: "Die geschätzten Startwerte ersetzen die Angaben aller 17 Häuser, den Tarif und die Rechenannahmen.",
+  action: "Zurücksetzen",
+  done: "Die Startwerte wurden wiederhergestellt.",
+}));
+byId("reset-empty").addEventListener("click", () => confirmReplace({
+  state: emptyState(), origin: byId("reset-empty"),
+  title: "Alle Angaben leeren?",
+  text: "Verbrauch, Anlagen und Wärmepumpen aller 17 Häuser werden gelöscht. Tarif und Rechenannahmen gehen auf die Startwerte zurück.",
+  action: "Angaben leeren",
+  done: "Alle Angaben wurden geleert.",
+}));
+
+function confirmReplace(request) {
+  pendingReplace = request;
+  byId("replace-title").textContent = request.title;
+  byId("replace-text").textContent = request.text;
+  byId("replace-confirm").textContent = request.action;
+  replaceDialog.returnValue = "cancel";
+  replaceDialog.showModal();
+}
+
+replaceDialog.addEventListener("close", () => {
+  if (replaceDialog.returnValue === "replace" && pendingReplace) {
+    state = pendingReplace.state;
     renderSettings();
     renderHouseForm();
     update();
-    report(importStatus, "Die Angaben wurden aus der Datei übernommen.");
+    report(importStatus, pendingReplace.done);
   }
-  pendingImport = null;
-  byId("import-data").focus();
+  pendingReplace?.origin.focus();
+  pendingReplace = null;
 });
 
 loadSaved();

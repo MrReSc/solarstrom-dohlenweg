@@ -14,20 +14,20 @@ const settlementCalculator = (() => {
     4: [true, 16, "medium", 5000, 2600],
     6: [false, null, "low", 1200, null],
     8: [true, null, "medium", 3500, null],
-    10: [true, 8, "medium", 5000, null],
+    10: [true, 8, "medium", 4500, null],
     12: [true, null, "medium", 1500, null],
     14: [true, null, "medium", 1500, null],
     16: [true, 8, "medium", 5000, null],
     18: [true, null, "medium", 2500, null],
-    20: [false, null, "medium", 3000, null],
+    20: [true, null, "medium", 3000, null],
     22: [true, null, "medium", 5000, null],
-    24: [true, null, "medium", 2000, null],
+    24: [true, null, "medium", 2500, null],
     26: [true, 8, "medium", 3000, null],
-    19: [true, 8, "medium", 1500, null],
-    17: [true, 8, "medium", 1500, null],
+    19: [true, 8, "medium", 4500, null],
+    17: [true, 8, "medium", 4500, null],
     15: [true, null, "low", 5000, null],
     13: [true, 8, "medium", 5000, 3000],
-    11: [false, null, "medium", 1200, null],
+    11: [true, null, "medium", 1200, null],
   };
   // Nur noch für ältere Dateien nötig, die den Verbrauch auch pro Quartal oder Monat enthalten.
   const LEGACY_PERIODS = { year: 1, quarter: 4, month: 12 };
@@ -58,6 +58,16 @@ const settlementCalculator = (() => {
         };
       }),
     };
+  }
+
+  function emptyState() {
+    const state = initialState();
+    // Alle Häuser bleiben dabei, damit die Rechnung jedes Haus als offen meldet und so durch die Eingabe führt.
+    state.houses = state.houses.map((house) => ({
+      ...house, active: true, hasPv: false, capacityKwp: null, profile: "medium", consumptionKwh: null,
+      hasHeatPump: false, heatPumpKwh: DEFAULT_HEAT_PUMP_KWH,
+    }));
+    return state;
   }
 
   function readLegacyConsumption({ period, consumption }) {
@@ -338,7 +348,7 @@ const settlementCalculator = (() => {
     };
   }
 
-  return { HOUSE_NUMBERS, FEE_CHF, CUSTOM_TARIFF, gridPriceFor, initialState, readState, isAmount, isWorthwhile, isHeatPumpTooHigh, missingFor, smallestBenefitAt, calculateSettlement };
+  return { HOUSE_NUMBERS, FEE_CHF, CUSTOM_TARIFF, gridPriceFor, initialState, emptyState, readState, isAmount, isWorthwhile, isHeatPumpTooHigh, missingFor, smallestBenefitAt, calculateSettlement };
 })();
 
 if (typeof module !== "undefined") {
