@@ -34,7 +34,7 @@ test("zeigt die Rechnung eines Verkäufers und eines Käufers mit den aktuellen 
   assert.match(linesFor(state, 4, "grid"), /25\.76 × \(1 \+ 0\.081\) = 27\.84656/);
   assert.match(linesFor(state, 4, "production"), /8 kWp × 1[’']000 kWh\/kWp × 14 % = 1[’']120 kWh/);
   assert.match(linesFor(state, 4, "trade"), /= 50 kWh/);
-  assert.match(linesFor(state, 6, "trade"), /50 × 100 % = 50 kWh/);
+  assert.match(linesFor(state, 6, "trade"), /Gekauft = 50 × 50 ÷ 50 = 50 kWh/);
   assert.match(linesFor(state, 6, "costs"), /600 × \(27\.84656 − 17\.92\)\] ÷ 100 − 38\.92 = CHF 20\.64/);
   assert.match(linesFor(state, 4, "fee"), /3\.00 × 12 × \(1 \+ 0\.081\) = CHF 38\.92/);
   assert.match(linesFor(state, 4, "price"), /Fairer Preis = 17\.92/);
@@ -43,18 +43,18 @@ test("zeigt die Rechnung eines Verkäufers und eines Käufers mit den aktuellen 
 
 test("zeigt den Verbrauch der Wärmepumpe getrennt vom Haushalt", () => {
   const state = scenario({ 4: [8, 1200], 6: [0, 6000] });
-  state.houses.find(({ number }) => number === 6).hasHeatPump = true;
+  Object.assign(state.houses.find(({ number }) => number === 6), { hasHeatPump: true, profile: "high" });
   const lines = linesFor(state, 6, "demand", 0);
   assert.match(lines, /3[’']000 × 24 % = 720 kWh/);
   assert.match(lines, /250 \+ 720 = 970 kWh/);
+  assert.match(lines, /250 × 65 % \+ 720 × 50 % = 522\.5 kWh/);
 });
 
 test("erklärt die Zuteilung bei knappem Strom", () => {
   const state = scenario({ 4: [2, 0], 6: [0, 4800, "low"], 8: [0, 4800, "high"] });
   const lines = linesFor(state, 8, "trade");
   // Im Juni sind 280 kWh vorhanden. Haus 6 braucht davon 140 und Haus 8 260 kWh.
-  assert.match(lines, /Kaufanteil = 280 ÷ 400 = 70 %/);
-  assert.match(lines, /260 × 70 % = 182 kWh$/);
+  assert.match(lines, /Gekauft = 280 × 260 ÷ 400 = 182 kWh$/);
 });
 
 test("liefert für jedes Haus, jeden Monat und jeden Ausgang vollständige Schritte", () => {
@@ -93,10 +93,42 @@ test("zeigt Erklärung und Formel auch bei unvollständigen Angaben", () => {
 test("zeigt die Monatswerte als Tabelle, deren Summe in die Jahreskosten eingeht", () => {
   const state = scenario({ 4: [8, 1200], 6: [0, 1200] });
   const { table } = stepsFor(state, 6).find(({ key }) => key === "year").parts[0];
-  const column = table.columns.indexOf("Gekauft");
+  const column = table.columns.indexOf("Gekauft\nkWh");
   assert.equal(table.rows.length, 12);
   assert.equal(table.rows.reduce((total, { values }) => total + Number(values[column]), 0), 600);
-  assert.equal(table.total.values[column], "600");
+  assert.equal(table.total.values[column], "600.00");
+});
+
+test("zeigt für alle Häuser die Werte, aus denen Preisbereich und fairer Preis entstehen", () => {
+  const state = scenario({ 4: [8, 1200], 6: [0, 1200] });
+  const priceStep = (current) => stepsFor(current, 6).find(({ key }) => key === "price");
+  const { table } = priceStep(state).more;
+  assert.deepEqual(table.columns.slice(4), ["17.82", "17.92", "18.02"].map((price) => `Vorteil bei ${price} Rp.\nCHF`));
+  assert.deepEqual(table.rows.map(({ name }) => name), ["4", "6"]);
+  assert.deepEqual(table.rows[0].values.slice(0, 4), ["600.00", "0.00", "14.48600", "keiner"]);
+  assert.deepEqual(table.rows[1].values.slice(0, 4), ["0.00", "600.00", "keiner", "21.36056"]);
+  assert.deepEqual(table.total.values.slice(2, 4), ["14.48600", "21.36056"]);
+  assert.deepEqual([table.rows[0].values[5], table.rows[1].values[5], table.total.values[5]], ["20.60", "20.64", "20.60"]);
+  // Beim fairen Preis und darunter ist der Verkäufer am schlechtesten gestellt, darüber der Käufer.
+  assert.deepEqual(table.rows.map(({ decisive }) => decisive), [
+    [false, false, true, false, true, true, false], [false, false, false, true, false, false, true],
+  ]);
+
+  // Das aufgeklappte Haus führt von den Monatswerten bis zu den Zahlen in seiner Zeile.
+  const detail = table.rows[0].detail();
+  assert.equal(detail.table.rows.length, 12);
+  assert.deepEqual(detail.table.rows[0].values, ["50.00", "160.00", "50.00", "110.00", "0.00", "110.00", "50.00", "50.00", "0.00"]);
+  assert.equal(detail.table.total.values[7], "600.00");
+  const [limit, benefit] = detail.parts;
+  assert.equal(limit.formula, "Mindestpreis = Einspeisevergütung + Gebühr × 100 ÷ Verkauft");
+  assert.match(limit.lines[0], /^Mindestpreis = 8\.00 \+ 38\.92 × 100 ÷ 600 = 14\.48600 Rp/);
+  assert.match(benefit.lines[1], /^Vorteil bei 17\.92 Rp\. = \[600 × \(17\.92 − 8\.00\).* = CHF 20\.60$/);
+  assert.match(table.rows[1].detail().parts[0].lines[0], /^Höchstpreis = .* = 21\.36056 Rp/);
+
+  // Ohne fairen Preis bleibt der eingestellte Preis, ohne geteilten Strom gibt es keine Grenzen.
+  const conflict = priceStep(scenario({ 4: [8, 1200], 6: [0, 200] }, { priceRp: 12 })).more.table;
+  assert.deepEqual(conflict.columns.slice(4), ["Vorteil bei 12.00 Rp.\nCHF"]);
+  assert.equal(priceStep(scenario({ 6: [0, 1200] })).more, null);
 });
 
 test("erklärt den selber eingegebenen Netzstrompreis ohne Tarifbestandteile", () => {

@@ -7,6 +7,9 @@ const solarCalculator = (() => {
   // Ein Wert pro Stufe gilt fürs ganze Jahr und gleicht lange Sommertage und kurze Wintertage aus. Abgestimmt sind die Werte
   // auf eine Stundenrechnung der Siedlung mit gemessener Produktion von August 2025 bis Juli 2026 und typischen Tagesverläufen.
   const DAY_SHARES = { low: 0.35, medium: 0.5, high: 0.65 };
+  // Eine Wärmepumpe läuft nach Wetter und Steuerung, unabhängig davon ob jemand zuhause ist. Der Wert ist mit derselben
+  // Stundenrechnung und den Messwerten einer Wärmepumpe am Dohlenweg abgestimmt.
+  const HEAT_PUMP_DAY_SHARE = 0.5;
   // Geprüft mit den Messwerten einer Anlage am Dohlenweg von Juni 2024 bis November 2026 und mit Satellitendaten für alle
   // Dachrichtungen. Für die ganze Siedlung weichen die Anteile weniger als 1.5 Prozentpunkte ab, der Ertrag von 1000 kWh/kWp
   // liegt rund 4 % unter dem gerechneten Wert. Eigene Anteile pro Haus ändern das Ergebnis kaum und fehlen deshalb.
@@ -69,7 +72,7 @@ const solarCalculator = (() => {
   }
 
   return {
-    TARIFFS, DEFAULT_VAT_PERCENT, DAY_SHARES, PRODUCTION_SHARES, HEAT_PUMP_SHARES, MONTH_NAMES, MONTHLY_FEE,
+    TARIFFS, DEFAULT_VAT_PERCENT, DAY_SHARES, HEAT_PUMP_DAY_SHARE, PRODUCTION_SHARES, HEAT_PUMP_SHARES, MONTH_NAMES, MONTHLY_FEE,
     getDefaultTariffYear, parseConsumption, getTariffPrice, addVat, calculateFee, roundThreshold,
   };
 })();

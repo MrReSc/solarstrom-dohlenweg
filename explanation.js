@@ -1,9 +1,9 @@
 "use strict";
 
 const calculationExplanation = (() => {
-  const { TARIFFS, MONTHLY_FEE, DAY_SHARES, PRODUCTION_SHARES, HEAT_PUMP_SHARES, MONTH_NAMES, getTariffPrice } =
+  const { TARIFFS, MONTHLY_FEE, DAY_SHARES, HEAT_PUMP_DAY_SHARE, PRODUCTION_SHARES, HEAT_PUMP_SHARES, MONTH_NAMES, getTariffPrice } =
     typeof module === "undefined" ? solarCalculator : require("./calculator.js");
-  const { CUSTOM_TARIFF, smallestBenefitAt } =
+  const { CUSTOM_TARIFF, savingsAt, priceLimitFor, smallestBenefitAt } =
     typeof module === "undefined" ? settlementCalculator : require("./settlement-calculator.js");
 
   const formatter = (minimumFractionDigits, maximumFractionDigits) => {
@@ -15,10 +15,14 @@ const calculationExplanation = (() => {
     };
   };
   const kwh = formatter(0, 2);
+  // In Tabellen halten feste Stellen die Dezimalpunkte einer Spalte untereinander.
+  const kwhFixed = formatter(2, 2);
   const wholeKwh = formatter(0, 0);
   const chf = formatter(2, 2);
   // Der Netzstrompreis hat fünf Nachkommastellen. Gekürzt liesse sich die Rechnung nicht genau nachvollziehen.
   const rp = formatter(2, 5);
+  // Feste Stellen halten die Preisgrenzen in der Tabelle untereinander und stimmen mit dem Rechenweg überein.
+  const limitRp = formatter(5, 5);
   const factor = formatter(0, 5);
   const percent = (share) => `${kwh(share * 100)} %`;
   const sum = (values, format) => values.length ? values.map((value, index) =>
@@ -28,13 +32,13 @@ const calculationExplanation = (() => {
     grid: "Netzstrompreis = (Energie + Netznutzung + lokale Abgaben + Swissgrid + Bundesabgaben) × (1 + MWST)",
     fee: "Gebühr = Monatsgebühr × 12 × (1 + MWST)",
     consumption: "Ohne Wärmepumpe:  Monatsverbrauch = Jahresverbrauch ÷ 12\nMit Wärmepumpe:   Monatsverbrauch = (Jahresverbrauch − Wärmepumpe) ÷ 12 + Wärmepumpe × Monatsanteil",
-    daytime: "Solarstundenverbrauch = Monatsverbrauch × Tagesanteil",
+    daytime: "Ohne Wärmepumpe:  Solarstundenverbrauch = Monatsverbrauch × Tagesanteil\nMit Wärmepumpe:   Solarstundenverbrauch = Haushalt × Tagesanteil + Wärmepumpe × 50 %",
     production: "Monatsproduktion = Anlagengrösse × Solarertrag pro Jahr × Monatsanteil",
     own: "Eigenverbrauch = kleinerer Wert von (Monatsproduktion, Solarstundenverbrauch)",
     balance: "Überschuss = Monatsproduktion − Eigenverbrauch\nRestbedarf = Solarstundenverbrauch − Eigenverbrauch",
     shared: "Geteilter Strom = kleinerer Wert von (Überschuss aller Häuser, Restbedarf aller Häuser)",
-    sold: "Verkaufsanteil = Geteilter Strom ÷ Überschuss aller Häuser\nVerkauft = Überschuss des Hauses × Verkaufsanteil",
-    bought: "Kaufanteil = Geteilter Strom ÷ Restbedarf aller Häuser\nGekauft = Restbedarf des Hauses × Kaufanteil",
+    sold: "Verkauft = Geteilter Strom × Überschuss des Hauses ÷ Überschuss aller Häuser",
+    bought: "Gekauft = Geteilter Strom × Restbedarf des Hauses ÷ Restbedarf aller Häuser",
     rest: "Netzstrom = Monatsverbrauch − Eigenverbrauch − Gekauft\nEingespeist = Überschuss − Verkauft",
     year: "Jahreswert = Januar + Februar + … + Dezember",
     without: "Kosten ohne = [(Verbrauch − Eigenverbrauch) × Netzstrompreis\n               − (Produktion − Eigenverbrauch) × Einspeisevergütung] ÷ 100",
@@ -66,7 +70,7 @@ const calculationExplanation = (() => {
       title: "Strom in einem Monat", scope: "month",
       steps: [{
         key: "demand", title: "Verbrauch in den Solarstunden", parts: ["consumption", "daytime"],
-        text: "Der Verbrauch im Haushalt wird gleichmässig auf zwölf Monate verteilt. Eine Wärmepumpe braucht den Strom vor allem im Winter. Ihr Verbrauch hat deshalb für jeden Monat einen festen Anteil. Die Anteile stammen aus Messwerten einer Wärmepumpe am Dohlenweg von September 2025 bis August 2026.\nSolarstrom hilft nur, wenn er gleichzeitig gebraucht wird. Die Angabe «Tagsüber zuhause» bestimmt, welcher Teil des Verbrauchs in die Solarstunden fällt. Bei «Wenig» sind es 35 %, bei «Mittel» 50 % und bei «Viel» 65 %. Die Werte gelten für das ganze Jahr und gleichen lange Sommertage und kurze Wintertage aus.",
+        text: "Der Verbrauch im Haushalt wird gleichmässig auf zwölf Monate verteilt. Eine Wärmepumpe braucht den Strom vor allem im Winter. Ihr Verbrauch hat deshalb für jeden Monat einen festen Anteil. Die Anteile stammen aus Messwerten einer Wärmepumpe am Dohlenweg von September 2025 bis August 2026.\nSolarstrom hilft nur, wenn er gleichzeitig gebraucht wird. Die Angabe «Tagsüber zuhause» bestimmt, welcher Teil des Haushaltstroms in die Solarstunden fällt. Bei «Wenig» sind es 35 %, bei «Mittel» 50 % und bei «Viel» 65 %. Die Werte gelten für das ganze Jahr und gleichen lange Sommertage und kurze Wintertage aus. Eine Wärmepumpe läuft unabhängig davon, ob jemand zuhause ist. Für ihren Strom gelten deshalb immer 50 %.",
       }, {
         key: "production", title: "Produktion der eigenen Anlage", parts: ["production"],
         text: "Die Anlagengrösse und der Solarertrag ergeben die Produktion pro Jahr. Im Sommer ist sie höher als im Winter, deshalb hat jeder Monat einen festen Anteil. Ohne eigene Anlage ist die Produktion null.",
@@ -78,7 +82,7 @@ const calculationExplanation = (() => {
         text: "Nun werden alle Häuser zusammen betrachtet. Geteilt werden kann nur, was vorhanden ist und auch gebraucht wird. Im Winter bleibt wenig übrig, weil die Häuser ihren Solarstrom dann meist selber brauchen.",
       }, {
         key: "trade", title: "Verkauf und Kauf unter Nachbarn", parts: ["sold", "bought"],
-        text: "Alle Häuser mit Überschuss verkaufen denselben Prozentsatz davon. Wer mehr in die Gemeinschaft liefert, verkauft also entsprechend mehr.\nAlle Häuser mit Restbedarf erhalten denselben Prozentsatz davon. Wer in den Solarstunden mehr braucht, bekommt also entsprechend mehr. Reicht der geteilte Strom für alle, sind es 100 %.",
+        text: "Der geteilte Strom wird im Verhältnis zum jeweiligen Verbrauch auf die Häuser aufgeteilt. Es zählt der Restbedarf, also der Verbrauch in den Solarstunden, den die eigene Anlage nicht deckt. Wer mehr braucht, bekommt entsprechend mehr.\nDer Verkauf richtet sich nach dem Überschuss. Wer mehr in die Gemeinschaft liefert, verkauft entsprechend mehr.",
       }, {
         key: "rest", title: "Netzstrom und Einspeisung", parts: ["rest"],
         text: "Was weder die eigene Anlage noch die Nachbarn decken, kommt aus dem Netz. Überschuss, den kein Nachbar braucht, wird eingespeist.",
@@ -130,15 +134,15 @@ const calculationExplanation = (() => {
 
     const heatPump = input.heatPumpKwh * HEAT_PUMP_SHARES[month] / 100;
     const household = (input.consumptionKwh - input.heatPumpKwh) / 12;
-    const soldShare = all.supply > 0 ? all.sold / all.supply : 0;
-    const boughtShare = all.demand > 0 ? all.bought / all.demand : 0;
     return {
       consumption: input.hasHeatPump ? [
         `Haushalt = (${kwh(input.consumptionKwh)} − ${kwh(input.heatPumpKwh)}) ÷ 12 = ${kwh(household)} kWh`,
         `Wärmepumpe = ${kwh(input.heatPumpKwh)} × ${HEAT_PUMP_SHARES[month]} % = ${kwh(heatPump)} kWh`,
         `Monatsverbrauch = ${kwh(household)} + ${kwh(heatPump)} = ${kwh(flow.consumption)} kWh`,
       ] : [`Monatsverbrauch = ${kwh(input.consumptionKwh)} ÷ 12 = ${kwh(flow.consumption)} kWh`],
-      daytime: [`Solarstundenverbrauch = ${kwh(flow.consumption)} × ${percent(DAY_SHARES[input.profile])} = ${kwh(flow.daytime)} kWh`],
+      daytime: [input.hasHeatPump
+        ? `Solarstundenverbrauch = ${kwh(household)} × ${percent(DAY_SHARES[input.profile])} + ${kwh(heatPump)} × ${percent(HEAT_PUMP_DAY_SHARE)} = ${kwh(flow.daytime)} kWh`
+        : `Solarstundenverbrauch = ${kwh(flow.consumption)} × ${percent(DAY_SHARES[input.profile])} = ${kwh(flow.daytime)} kWh`],
       production: input.hasPv
         ? [`Monatsproduktion = ${kwh(input.capacityKwp)} kWp × ${kwh(state.yieldKwhPerKwp)} kWh/kWp × ${PRODUCTION_SHARES[month]} % = ${kwh(flow.production)} kWh`]
         : ["Dieses Haus hat keine Solaranlage.", "Monatsproduktion = 0 kWh"],
@@ -153,18 +157,30 @@ const calculationExplanation = (() => {
         `Geteilter Strom = kleinerer Wert von (${kwh(all.supply)}, ${kwh(all.demand)}) = ${kwh(all.sold)} kWh`,
       ],
       sold: flow.supply > 0 ? [
-        `Verkaufsanteil = ${kwh(all.sold)} ÷ ${kwh(all.supply)} = ${percent(soldShare)}`,
-        `Verkauft = ${kwh(flow.supply)} × ${percent(soldShare)} = ${kwh(flow.sold)} kWh`,
+        `Verkauft = ${kwh(all.sold)} × ${kwh(flow.supply)} ÷ ${kwh(all.supply)} = ${kwh(flow.sold)} kWh`,
       ] : ["Dieses Haus hat keinen Überschuss.", "Verkauft = 0 kWh"],
       bought: flow.demand > 0 ? [
-        `Kaufanteil = ${kwh(all.bought)} ÷ ${kwh(all.demand)} = ${percent(boughtShare)}`,
-        `Gekauft = ${kwh(flow.demand)} × ${percent(boughtShare)} = ${kwh(flow.bought)} kWh`,
+        `Gekauft = ${kwh(all.bought)} × ${kwh(flow.demand)} ÷ ${kwh(all.demand)} = ${kwh(flow.bought)} kWh`,
       ] : ["Dieses Haus hat keinen Restbedarf.", "Gekauft = 0 kWh"],
       rest: [
         `Netzstrom = ${kwh(flow.consumption)} − ${kwh(flow.own)} − ${kwh(flow.bought)} = ${kwh(flow.grid)} kWh`,
         `Eingespeist = ${kwh(flow.supply)} − ${kwh(flow.sold)} = ${kwh(flow.fedIn)} kWh`,
       ],
     };
+  }
+
+  const benefitCalculation = ({ gridRp, feedInRp, feeChf }, house, price) =>
+    `[${kwh(house.sold)} × (${rp(price)} − ${rp(feedInRp)}) + ${kwh(house.bought)} × (${rp(gridRp)} − ${rp(price)})] ÷ 100 − ${chf(feeChf)}`;
+
+  function limitCalculation({ gridRp, feedInRp, feeChf }, house) {
+    const fee = `${chf(feeChf)} × 100`;
+    if (house.bought === 0) {
+      return `${rp(feedInRp)} + ${fee} ÷ ${kwh(house.sold)}`;
+    }
+    if (house.sold === 0) {
+      return `${rp(gridRp)} − ${fee} ÷ ${kwh(house.bought)}`;
+    }
+    return `(${fee} + ${kwh(house.sold)} × ${rp(feedInRp)} − ${kwh(house.bought)} × ${rp(gridRp)}) ÷ (${kwh(house.sold)} − ${kwh(house.bought)})`;
   }
 
   function yearLines(result, number) {
@@ -182,7 +198,7 @@ const calculationExplanation = (() => {
       benefit: [
         `Vorteil = ${chf(house.without)} − ${house.withCommunity < 0 ? `(${chf(house.withCommunity)})` : chf(house.withCommunity)} = CHF ${chf(house.benefit)}`,
         "",
-        `Kontrolle: [${kwh(house.sold)} × (${rp(price)} − ${rp(feedInRp)}) + ${kwh(house.bought)} × (${rp(gridRp)} − ${rp(price)})] ÷ 100 − ${chf(feeChf)} = CHF ${chf(house.benefit)}`,
+        `Kontrolle: ${benefitCalculation(result, house, price)} = CHF ${chf(house.benefit)}`,
       ],
     };
   }
@@ -192,17 +208,12 @@ const calculationExplanation = (() => {
       return `${label} = ${fallback}`;
     }
     const house = result.houses.find(({ number }) => number === limit.numbers[0]);
-    const fee = `${chf(result.feeChf)} × 100`;
-    let calculation;
-    if (house.bought === 0) {
-      calculation = `${rp(result.feedInRp)} + ${fee} ÷ ${kwh(house.sold)}`;
-    } else if (house.sold === 0) {
-      calculation = `${rp(result.gridRp)} − ${fee} ÷ ${kwh(house.bought)}`;
-    } else {
-      calculation = `(${fee} + ${kwh(house.sold)} × ${rp(result.feedInRp)} − ${kwh(house.bought)} × ${rp(result.gridRp)}) ÷ (${kwh(house.sold)} − ${kwh(house.bought)})`;
-    }
-    return `${label}, Dohlenweg ${house.number} = ${calculation} = ${rp(limit.value)} Rp./kWh`;
+    return `${label}, Dohlenweg ${house.number} = ${limitCalculation(result, house)} = ${rp(limit.value)} Rp./kWh`;
   }
+
+  // Der Vergleich mit den Nachbarpreisen macht sichtbar, dass es auf beiden Seiten nicht besser wird.
+  const comparedPrices = ({ fairPriceRp, bounds }) => [-0.1, 0, 0.1].map((step) => fairPriceRp + step)
+    .filter((price) => price >= bounds.firstPrice - 1e-9 && price <= bounds.lastPrice + 1e-9);
 
   function settlementLines(result) {
     const { bounds, status, fairPriceRp, gridRp, feedInRp, feeChf, houses, annual, totalBenefit } = result;
@@ -225,13 +236,10 @@ const calculationExplanation = (() => {
 
     let fair = ["Es gibt keinen Preis, bei dem niemand draufzahlt. Deshalb gibt es keinen fairen Preis."];
     if (fairPriceRp !== null) {
-      // Der Vergleich mit den Nachbarpreisen macht sichtbar, dass es auf beiden Seiten nicht besser wird.
-      fair = [-0.1, 0, 0.1].map((step) => fairPriceRp + step)
-        .filter((price) => price >= bounds.firstPrice - 1e-9 && price <= bounds.lastPrice + 1e-9)
-        .map((price) => {
-          const smallest = smallestBenefitAt(houses, price, result);
-          return `Bei ${chf(price)} Rp.: kleinster Vorteil = CHF ${chf(smallest.benefit)} (Nr. ${smallest.number})`;
-        });
+      fair = comparedPrices(result).map((price) => {
+        const smallest = smallestBenefitAt(houses, price, result);
+        return `Bei ${chf(price)} Rp.: kleinster Vorteil = CHF ${chf(smallest.benefit)} (Nr. ${smallest.number})`;
+      });
       fair.push(`Fairer Preis = ${chf(fairPriceRp)} Rp./kWh`);
     }
 
@@ -248,14 +256,102 @@ const calculationExplanation = (() => {
   function yearTable(result, number) {
     const house = result.houses.find((entry) => entry.number === number);
     const columns = [
-      ["Verbrauch", "consumption"], ["Produktion", "production"], ["Eigenverbrauch", "own"], ["Verkauft", "sold"],
-      ["Gekauft", "bought"], ["Netzstrom", "grid"], ["Eingespeist", "fedIn"],
+      ["Verbrauch", "consumption"], ["Produktion", "production"], ["Eigenverbrauch", "own"], ["Gekauft", "bought"],
+      ["Netzstrom", "grid"], ["Verkauft", "sold"], ["Eingespeist", "fedIn"],
     ];
-    const row = (name, flow) => ({ name, values: columns.map(([, key]) => kwh(flow[key])) });
+    const row = (name, flow) => ({ name, values: columns.map(([, key]) => kwhFixed(flow[key])) });
     return {
-      columns: columns.map(([label]) => label),
+      label: "Monatswerte", heading: "Monat",
+      columns: columns.map(([label]) => `${label}\nkWh`),
       rows: house.months.map((flow, month) => row(MONTH_NAMES[month], flow)),
       total: row("Jahr", house),
+    };
+  }
+
+  function limitPart(result, house, { isMinimum, value }) {
+    const name = isMinimum ? "Mindestpreis" : "Höchstpreis";
+    let gain = "der Mehrerlös beim Verkauf und die Ersparnis beim Kauf zusammen";
+    let formula = "(Gebühr × 100 + Verkauft × Einspeisevergütung − Gekauft × Netzstrompreis) ÷ (Verkauft − Gekauft)";
+    if (house.bought === 0) {
+      gain = "der Mehrerlös gegenüber der Einspeisung";
+      formula = "Einspeisevergütung + Gebühr × 100 ÷ Verkauft";
+    } else if (house.sold === 0) {
+      gain = "die Ersparnis gegenüber dem Netzstrom";
+      formula = "Netzstrompreis − Gebühr × 100 ÷ Gekauft";
+    }
+    return {
+      text: `Beim ${name} ${house.bought > 0 && house.sold > 0 ? "decken" : "deckt"} ${gain} genau die Gebühr. Der Vorteil ist dann null. Ist der Solarpreis ${isMinimum ? "tiefer" : "höher"}, zahlt das Haus drauf.`,
+      formula: `${name} = ${formula}`,
+      lines: [`${name} = ${limitCalculation(result, house)} = ${limitRp(value)} Rp./kWh`],
+    };
+  }
+
+  // Die Summen der Siedlung gehören dazu, weil sich Kauf und Verkauf eines Hauses nur mit ihnen nachrechnen lassen.
+  function houseDetail(result, house, prices) {
+    const columns = ["Solarstundenverbrauch", "Produktion", "Eigenverbrauch", "Überschuss", "Restbedarf",
+      "Überschuss alle", "Restbedarf alle", "Verkauft", "Gekauft"].map((label) => `${label}\nkWh`);
+    const row = (name, flow, all) => ({
+      name, values: [flow.daytime, flow.production, flow.own, flow.supply, flow.demand, all.supply, all.demand, flow.sold, flow.bought]
+        .map((value) => kwhFixed(value)),
+    });
+    const own = priceLimitFor(house, result);
+    return {
+      table: {
+        label: `Monatswerte von Dohlenweg ${house.number}`, heading: "Monat", columns,
+        rows: house.months.map((flow, month) => row(MONTH_NAMES[month], flow, result.months[month])),
+        total: row("Jahr", house, result.annual),
+      },
+      parts: [
+        own ? limitPart(result, house, own)
+          : { text: "Kauf und Verkauf sind gleich gross. Das Haus hat deshalb keinen Grenzpreis." },
+        {
+          text: "Der Vorteil besteht aus dem Mehrerlös beim Verkauf und der Ersparnis beim Kauf. Davon wird die Gebühr abgezogen.",
+          formula: "Vorteil = [Verkauft × (Solarpreis − Einspeisevergütung) + Gekauft × (Netzstrompreis − Solarpreis)] ÷ 100 − Gebühr",
+          lines: prices.map((price) =>
+            `Vorteil bei ${chf(price)} Rp. = ${benefitCalculation(result, house, price)} = CHF ${chf(savingsAt(house, price, result))}`),
+        },
+      ],
+    };
+  }
+
+  function priceTable(result) {
+    const { bounds, fairPriceRp, chosenPriceRp, houses } = result;
+    // Ohne fairen Preis gibt es nichts zu vergleichen. Der eingestellte Preis zeigt dann, welche Häuser draufzahlen.
+    const prices = fairPriceRp === null ? [chosenPriceRp] : comparedPrices(result);
+    const smallest = prices.map((price) => smallestBenefitAt(houses, price, result).benefit);
+    const limit = (applies, value) => applies ? limitRp(value) : "keiner";
+    return {
+      label: "Preisgrenzen und Vorteil pro Haus", heading: "Dohlenweg",
+      columns: ["Verkauft\nkWh", "Gekauft\nkWh", "Mindestpreis\nRp./kWh", "Höchstpreis\nRp./kWh",
+        ...prices.map((price) => `Vorteil bei ${chf(price)} Rp.\nCHF`)],
+      rows: houses.map((house) => {
+        const own = priceLimitFor(house, result);
+        const benefits = prices.map((price) => savingsAt(house, price, result));
+        const decisive = [
+          false, false, bounds.minimum.numbers.includes(house.number), bounds.maximum.numbers.includes(house.number),
+          // Häuser mit gleichen Angaben sind gleich massgebend, auch wenn die Gleitkommawerte minimal abweichen.
+          ...benefits.map((benefit, index) => benefit - smallest[index] < 1e-9),
+        ];
+        return {
+          name: String(house.number),
+          values: [
+            kwhFixed(house.sold), kwhFixed(house.bought),
+            // Eine Grenze unter null oder über dem Netzstrompreis schränkt den Preis nicht ein.
+            limit(own?.isMinimum && own.value > 0, own?.value),
+            limit(own && !own.isMinimum && own.value < result.gridRp, own?.value),
+            ...benefits.map(chf),
+          ],
+          decisive,
+          // Der Regler zeichnet laufend neu. Die Einzelheiten werden deshalb nur für aufgeklappte Häuser gerechnet.
+          detail: () => houseDetail(result, house, prices),
+        };
+      }),
+      total: {
+        name: "Massgebend",
+        values: ["", "", limit(bounds.minimum.numbers.length, bounds.minimum.value),
+          limit(bounds.maximum.numbers.length, bounds.maximum.value),
+          ...smallest.map(chf)],
+      },
     };
   }
 
@@ -300,6 +396,11 @@ const calculationExplanation = (() => {
           formula: custom && part === "grid" ? CUSTOM_GRID.formula : FORMULAS[part], lines: lines[part] ?? null,
           table: part === "year" && ready ? yearTable(result, number) : null,
         })),
+        more: key === "price" && result.bounds ? {
+          title: "Werte aller Häuser",
+          text: "Verkauft und gekauft sind die Mengen unter Nachbarn in einem Jahr. Der Vorteil ist gleich berechnet wie die Kontrolle beim Schritt «Kosten ohne und mit Teilnahme». Massgebend und gelb markiert sind der höchste Mindestpreis, der tiefste Höchstpreis und der kleinste Vorteil.",
+          table: priceTable(result),
+        } : null,
       })),
     }));
   }

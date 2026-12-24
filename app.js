@@ -85,15 +85,15 @@ let calculation;
 // Import und Zurücksetzen ersetzen alle Angaben. Deshalb laufen sie über dieselbe Bestätigung.
 let pendingReplace;
 
-function tableRow(heading, values) {
+function tableRow(heading, values, decisive = []) {
   const row = document.createElement("tr");
   const label = document.createElement("th");
   label.scope = "row";
   label.textContent = heading;
   row.append(label);
-  for (const value of values) {
+  for (const [index, value] of values.entries()) {
     const cell = document.createElement("td");
-    cell.textContent = value;
+    cell.append(decisive[index] ? createElement("mark", "", value) : value);
     row.append(cell);
   }
   return row;
@@ -433,43 +433,74 @@ function createIcon(id, label) {
   return icon;
 }
 
-function createYearTable({ columns, rows, total }) {
-  const header = tableRow("Werte in kWh", []);
+function createDisclosureIcon() {
+  const icon = createElement("span", "disclosure-icon");
+  icon.setAttribute("aria-hidden", "true");
+  return icon;
+}
+
+function createPart({ formula, lines }) {
+  const part = createElement("div", "step-part",
+    createElement("pre", "step-formula", createElement("span", "sr-only", "Formel: "), formula));
+  if (lines) {
+    part.append(createElement("pre", "step-values", createElement("span", "sr-only", "Rechnung: "), lines.join("\n")));
+  }
+  return part;
+}
+
+function createTableRows({ name, values, decisive, detail }) {
+  if (!detail) {
+    return [tableRow(name, values, decisive)];
+  }
+  const key = `house-${name}`;
+  const row = tableRow("", values, decisive);
+  const button = createElement("button", "row-toggle", createElement("span", "sr-only", "Dohlenweg "),
+    createElement("span", "house-number", name), createDisclosureIcon());
+  button.type = "button";
+  row.firstElementChild.append(button);
+  const cell = createElement("td", "");
+  cell.colSpan = values.length + 1;
+  const detailRow = createElement("tr", "row-detail", cell);
+  const render = () => {
+    const open = openSteps.has(key);
+    button.setAttribute("aria-expanded", String(open));
+    detailRow.hidden = !open;
+    cell.replaceChildren();
+    if (open) {
+      const { table, parts } = detail();
+      cell.append(createElement("div", "row-detail-content", createTable(table),
+        ...parts.flatMap((part) => [createElement("p", "", part.text), ...(part.formula ? [createPart(part)] : [])])));
+    }
+  };
+  button.addEventListener("click", () => {
+    if (!openSteps.delete(key)) {
+      openSteps.add(key);
+    }
+    render();
+  });
+  render();
+  return [row, detailRow];
+}
+
+function createTable({ label, heading, columns, rows, total }) {
+  const header = tableRow(heading, []);
   for (const column of columns) {
-    const cell = createElement("th", "", column);
+    const [name, unit] = column.split("\n");
+    const cell = createElement("th", "", name, createElement("br", ""), createElement("span", "", unit));
     cell.scope = "col";
     header.append(cell);
   }
   const container = createElement("div", "table-scroll",
     createElement("table", "", createElement("thead", "", header),
-      createElement("tbody", "", ...rows.map(({ name, values }) => tableRow(name, values))),
+      createElement("tbody", "", ...rows.flatMap(createTableRows)),
       createElement("tfoot", "", tableRow(total.name, total.values))));
   container.tabIndex = 0;
   container.setAttribute("role", "region");
-  container.setAttribute("aria-label", "Monatswerte in kWh");
+  container.setAttribute("aria-label", label);
   return container;
 }
 
-function createStep({ key, title, text, result, parts }, number) {
-  const details = createElement("details", "step",
-    createElement("summary", "", createElement("span", "step-number", String(number)), createElement("span", "step-title", title),
-      createElement("span", "step-result", result ?? "")));
-  const body = createElement("div", "step-body", ...text.split("\n").map((paragraph) => createElement("p", "", paragraph)));
-  for (const { formula, lines, table } of parts) {
-    const block = createElement("div", "step-part",
-      createElement("pre", "step-formula", createElement("span", "sr-only", "Formel: "), formula));
-    if (lines) {
-      block.append(createElement("pre", "step-values", createElement("span", "sr-only", "Rechnung: "), lines.join("\n")));
-    }
-    body.append(block);
-    if (table) {
-      body.append(createYearTable(table));
-    }
-  }
-  if (result === null) {
-    body.append(createElement("p", "", "Die Rechnung erscheint, sobald alle Angaben vollständig sind."));
-  }
-  details.append(body);
+function rememberOpen(details, key) {
   details.open = openSteps.has(key);
   details.addEventListener("toggle", () => {
     // Beim Neuzeichnen entfernte Schritte können noch ein verspätetes Ereignis auslösen. Dieses darf den Zustand nicht ändern.
@@ -483,6 +514,31 @@ function createStep({ key, title, text, result, parts }, number) {
     }
     renderToggleSteps();
   });
+}
+
+function createStep({ key, title, text, result, parts, more }, number) {
+  const details = createElement("details", "step",
+    createElement("summary", "", createElement("span", "step-number", String(number)), createElement("span", "step-title", title),
+      createElement("span", "step-result", result ?? ""), createDisclosureIcon()));
+  const body = createElement("div", "step-body", ...text.split("\n").map((paragraph) => createElement("p", "", paragraph)));
+  for (const part of parts) {
+    body.append(createPart(part));
+    if (part.table) {
+      body.append(createTable(part.table));
+    }
+  }
+  if (result === null) {
+    body.append(createElement("p", "", "Die Rechnung erscheint, sobald alle Angaben vollständig sind."));
+  }
+  if (more) {
+    const extra = createElement("details", "step-more",
+      createElement("summary", "", createElement("span", "step-title", more.title), createDisclosureIcon()),
+      createElement("p", "", more.text), createTable(more.table));
+    rememberOpen(extra, `${key}-more`);
+    body.append(extra);
+  }
+  details.append(body);
+  rememberOpen(details, key);
   return details;
 }
 
@@ -492,7 +548,7 @@ function renderToggleSteps() {
 }
 
 function renderSteps() {
-  const participants = state.houses.filter((house) => house.active).map(({ number }) => number);
+  const participants = state.houses.filter((house) => house.active).map(({ number }) => number).sort((left, right) => left - right);
   // Ein Haus ohne Teilnahme hat keine Rechnung. Deshalb zeigt der Rechenweg dann das erste teilnehmende Haus.
   const number = participants.includes(selectedNumber) ? selectedNumber : participants[0];
   stepHouse.replaceChildren(...participants.map((entry) => new Option(address(entry), entry)));

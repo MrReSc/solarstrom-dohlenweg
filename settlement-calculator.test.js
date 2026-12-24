@@ -56,7 +56,8 @@ test("liefert mit den Startwerten sofort ein Ergebnis, das auch der Import akzep
   assert.deepEqual(state.houses.filter(({ hasHeatPump }) => hasHeatPump).map(({ number }) => number), [4, 13]);
   const result = calculateSettlement(state);
   assert.notEqual(result.status, "incomplete");
-  assert.ok(result.houses);
+  const numbers = result.houses.map(({ number }) => number);
+  assert.deepEqual(numbers, [4, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 24, 26]);
 });
 
 test("bilanziert den Energiefluss je Monat und teilt auch im Winter nur den Überschuss", () => {
@@ -100,7 +101,7 @@ test("deckt höchstens den Restbedarf und schreibt Verkäufe nach PV-Überschuss
   // Im Juni stehen 740 kWh zur Verfügung. Der Bedarf liegt mit 400 kWh darunter.
   approximately(june.bought, 400);
   approximately(june.sold, 400);
-  const [firstPv, secondPv, lowBuyer, highBuyer] = result.houses;
+  const [firstPv, lowBuyer, highBuyer, secondPv] = result.houses;
   assert.ok(firstPv.sold > 2 * secondPv.sold);
   // Von April bis September ist der Bedarf von 400 kWh gedeckt. Im Februar sind nur 140, im März 380, im Oktober 320 und im
   // November 80 kWh vorhanden. Im Januar und Dezember sind es 30 kWh für 410 kWh, weil auch Haus 10 noch Strom braucht.
@@ -143,7 +144,8 @@ test("maximiert den kleinsten Jahresvorteil bei ungleichem Solarstrombezug", () 
 
 test("verrechnet bei PV-Haushalten Kauf und Verkauf über das Jahr miteinander", () => {
   const result = calculate([house(4, { kwp: 8 }), house(10, { kwp: 1, kwh: 2400 }), house(6, { kwh: 2400 })]);
-  assert.ok(result.houses[1].bought > 0 && result.houses[1].sold > 0);
+  const mixed = result.houses.find(({ number }) => number === 10);
+  assert.ok(mixed.bought > 0 && mixed.sold > 0);
   for (const party of result.houses) {
     approximately(party.without - party.withCommunity, party.benefit);
   }
@@ -243,6 +245,16 @@ test("verteilt den Strom der Wärmepumpe mit Schwerpunkt im Winter ohne den Jahr
   // Der Pumpenstrom fällt in Monate mit wenig Überschuss. Dadurch kann das Haus weniger Solarstrom kaufen.
   approximately(without.bought, 110 + 250 * 9 + 190 + 110);
   approximately(withPump.bought, 110 + 270 + 305 + 215 + 155 + 3 * 125 + 170 + 215 + 190 + 110);
+});
+
+test("wendet die Anwesenheit nur auf den Haushaltstrom an", () => {
+  const daytime = (profile, hasHeatPump, month) =>
+    calculate([house(6, { kwh: 6000, hasHeatPump, profile })]).houses[0].months[month].daytime;
+  // Im Januar braucht der Haushalt 250 kWh und die Wärmepumpe 720 kWh. Im Juli steht die Wärmepumpe still.
+  approximately(daytime("low", true, 0), 250 * 0.35 + 720 * 0.5);
+  approximately(daytime("high", true, 0), 250 * 0.65 + 720 * 0.5);
+  approximately(daytime("high", true, 6), 250 * 0.65);
+  approximately(daytime("high", false, 0), 500 * 0.65);
 });
 
 test("verlangt einen Wärmepumpenwert, der im Jahresverbrauch Platz hat", () => {
