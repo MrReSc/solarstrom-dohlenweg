@@ -6,6 +6,8 @@ Die Seite ist rein statisch und läuft ohne Server im Browser. Eingaben werden n
 
 Die Anlagengrössen stammen aus dem öffentlichen Register der Elektrizitätsproduktionsanlagen des Bundes. Die übrigen vorausgefüllten Werte sind Schätzungen. Wärmepumpen sind von aussen erkennbar, die Verbräuche sind grob angenommen und sollten durch die eigenen Werte ersetzt werden.
 
+Die Schrift Inter liegt im Ordner `fonts` und steht unter der SIL Open Font License 1.1. Beim Aufruf der Seite entsteht dadurch keine Verbindung zu einem fremden Server.
+
 ## Lokal starten
 
 ```sh

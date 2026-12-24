@@ -16,8 +16,8 @@ const address = (number) => `Dohlenweg ${number}`;
 const editableText = (value) => value === null ? "" : editable.format(value);
 
 function formatBenefit(value) {
-  // Kleine Beträge behalten die Rappen, damit ein knapper Vorteil nicht als null erscheint.
-  const amount = (Math.abs(value) < 10 ? money : wholeFrancs).format(Math.abs(value));
+  // Beträge unter einem Franken behalten die Rappen, damit ein knapper Vorteil nicht als null erscheint.
+  const amount = (Math.abs(value) < 1 ? money : wholeFrancs).format(Math.abs(value));
   const sign = value >= 0.005 ? "+" : value <= -0.005 ? "−" : "";
   return `${sign} CHF ${amount}`.trim();
 }
@@ -263,6 +263,9 @@ function renderHouseButtons() {
   for (const house of state.houses) {
     const outcome = outcomeFor(house);
     present.add(outcome);
+    if (house.hasPv) {
+      present.add("pv");
+    }
     const result = resultFor(house.number);
     const label = [address(house.number), house.hasPv && "mit Solaranlage", house.hasHeatPump && "mit Wärmepumpe", labels[outcome], result && `${formatBenefit(result.benefit)} pro Jahr`]
       .filter(Boolean).join(", ");
@@ -579,7 +582,7 @@ function renderDetails(result) {
     const input = state.houses.find(({ number }) => number === house.number);
     const row = tableRow("", [
       ...[house.consumption, house.own, house.bought, house.grid, house.sold, house.fedIn].map((value) => quantity.format(value)),
-      ...[house.without, house.withCommunity, house.benefit].map((value) => money.format(value)),
+      ...[house.without, house.withCommunity, house.benefit].map((value) => money.format(value).replace("-", "−")),
     ]);
     const equipment = createElement("span", "equipment");
     if (input.hasPv) {

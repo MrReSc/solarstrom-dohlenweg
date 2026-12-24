@@ -398,7 +398,7 @@ const calculationExplanation = (() => {
         })),
         more: key === "price" && result.bounds ? {
           title: "Werte aller Häuser",
-          text: "Verkauft und gekauft sind die Mengen unter Nachbarn in einem Jahr. Der Vorteil ist gleich berechnet wie die Kontrolle beim Schritt «Kosten ohne und mit Teilnahme». Massgebend und gelb markiert sind der höchste Mindestpreis, der tiefste Höchstpreis und der kleinste Vorteil.",
+          text: "Verkauft und gekauft sind die Mengen unter Nachbarn in einem Jahr. Gelb markiert sind der höchste Mindestpreis, der tiefste Höchstpreis und der kleinste Vorteil.",
           table: priceTable(result),
         } : null,
       })),

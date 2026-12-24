@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#ffce32">
     <title>Solarstrom am Dohlenweg</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="styles.css">
     <script src="calculator.js" defer></script>
     <script src="settlement-calculator.js" defer></script>
@@ -85,7 +86,7 @@
             <span class="map-key" data-key="ready" hidden><span class="map-swatch" data-outcome="ready"></span> Erfasst</span>
             <span class="map-key" data-key="missing" hidden><span class="map-swatch" data-outcome="missing"></span> Angaben fehlen</span>
             <span class="map-key" data-key="inactive" hidden><span class="map-swatch" data-outcome="inactive"></span> Macht nicht mit</span>
-            <span class="map-key"><svg width="17" height="17" aria-hidden="true"><use href="#solar-icon"/></svg> Solaranlage</span>
+            <span class="map-key" data-key="pv" hidden><svg width="17" height="17" aria-hidden="true"><use href="#solar-icon"/></svg> Solaranlage</span>
           </div>
           <p class="map-source">Quelle: Amtliche Vermessung Kanton Thurgau, © Amt für Geoinformation Kanton Thurgau, via <a href="https://map.geo.admin.ch">map.geo.admin.ch</a></p>
           <p id="map-image-error" class="map-note" hidden>Die Karte konnte nicht geladen werden. Wähle das Haus im Diagramm.</p>
@@ -107,7 +108,7 @@
                   <span>kWh</span>
                 </div>
               </div>
-              <p class="control-hint" id="consumption-hint">Gesamter Verbrauch inklusive Wärmepumpe und selbst genutztem Solarstrom.</p>
+              <p class="control-hint" id="consumption-hint">Inklusive Wärmepumpe und selbst genutztem Solarstrom.</p>
               <fieldset class="segments">
                 <legend>Tagsüber zuhause</legend>
                 <label><input type="radio" name="profile" value="low"><span>Wenig</span></label>
@@ -221,20 +222,20 @@
 
           <section class="monthly-section" aria-labelledby="steps-title">
             <h2 id="steps-title">Schritt für Schritt</h2>
-            <p>Wähle ein Haus und einen Monat. Öffne einen Schritt, um die Erklärung zu sehen. Grau steht die Formel, gelb die Rechnung mit deinen Angaben.</p>
+            <p>Grau steht die Formel, gelb die Rechnung mit deinen Angaben.</p>
             <div class="step-controls">
               <label>Haus <select id="step-house"></select></label>
               <label>Monat <select id="step-month"></select></label>
               <button id="toggle-steps" class="text-button" type="button">Alle öffnen</button>
             </div>
             <div id="steps"></div>
-            <p class="table-note">Angezeigte Zahlen sind gerundet. Gerechnet wird mit den genauen Werten, deshalb sind beim Nachrechnen kleine Abweichungen möglich.</p>
+            <p class="table-note">Die Zahlen sind gerundet. Gerechnet wird mit den genauen Werten.</p>
           </section>
         </div>
       </details>
 
       <footer class="data-controls">
-        <p class="data-status">Die vorausgefüllten Angaben sind Schätzungen. Ersetze sie für dein Haus durch deine eigenen Werte.</p>
+        <p class="data-status">Die Startwerte sind Schätzungen.</p>
         <p id="storage-status" role="status"></p>
         <button id="export-data" class="text-button" type="button">Exportieren</button>
         <button id="import-data" class="text-button" type="button">Importieren</button>

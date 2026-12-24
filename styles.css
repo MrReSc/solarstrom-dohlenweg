@@ -1,17 +1,34 @@
+/* Die Schrift liegt im Projekt, damit beim Aufruf keine Verbindung zu einem fremden Server entsteht. */
+@font-face {
+  font-family: Inter;
+  src: url("fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --sun: #ffce32;
   --sun-pale: #fff3c9;
   --ink: #17211c;
+  --ink-hover: #34423a;
   --muted: #55625b;
   --paper: #fff;
   --ground: #eef1ec;
+  --hover: #f5f7f4;
   --line: #d8ded7;
   --control: #8a968e;
   --gain: #1f8f52;
   --loss: #d2452d;
   --error: #a5301b;
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  /* Wenige Stufen halten gleiche Rollen gleich gross. Nur der Preis liegt bewusst weit darüber. */
+  --text-xs: 0.75rem;
+  --text-s: 0.875rem;
+  --text-m: 1rem;
+  --text-l: 1.15rem;
+  --text-xl: 1.35rem;
+  --text-2xl: 1.9rem;
+  font-family: Inter, system-ui, "Segoe UI", sans-serif;
   color: var(--ink);
   background: var(--paper);
   font-synthesis: none;
@@ -38,6 +55,21 @@ p,
 dl,
 dd {
   margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+::selection {
+  color: var(--ink);
+  background: var(--sun);
 }
 
 button,
@@ -93,9 +125,8 @@ table {
 }
 
 .price-band h1 {
-  font-size: 1.05rem;
+  font-size: var(--text-l);
   font-weight: 700;
-  letter-spacing: -0.01em;
 }
 
 /* Die äusseren Spalten sind fest. Sonst würde der Regler unter dem Finger seine Breite ändern, wenn eine Zahl länger wird. */
@@ -119,7 +150,7 @@ table {
 }
 
 [data-outcome="pending"] .price-headline {
-  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  font-size: var(--text-2xl);
 }
 
 [data-outcome="pending"] .price-note {
@@ -128,32 +159,36 @@ table {
 
 .price h2,
 .price-breakdown dt {
-  font-size: 0.95rem;
+  font-size: var(--text-m);
+  letter-spacing: normal;
   font-weight: 500;
 }
 
 .price-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   margin-top: 4px;
   font-size: 5.4rem;
-  font-weight: 750;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.04em;
   white-space: nowrap;
 }
 
 .currency {
-  font-size: 1.15rem;
+  font-size: var(--text-l);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: normal;
 }
 
 .price-headline {
   margin-bottom: 4px;
-  font-size: 1.6rem;
-  font-weight: 720;
+  font-size: var(--text-xl);
+  font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 
 /* Der Griff läuft nur innerhalb der Spur. Markierung und Zone müssen deshalb um seine halbe Breite versetzt sein. */
@@ -229,8 +264,8 @@ table {
   top: 0;
   left: clamp(var(--middle), var(--thumb) / 2 + var(--fair) * (100% - var(--thumb)), 100% - var(--middle));
   transform: translateX(-50%);
-  font-size: 0.9rem;
-  font-weight: 650;
+  font-size: var(--text-s);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
   white-space: nowrap;
@@ -250,9 +285,13 @@ table {
   justify-content: space-between;
   gap: 8px;
   min-height: 48px;
-  font-size: 0.9rem;
+  font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
+}
+
+.price-ends > span {
+  white-space: nowrap;
 }
 
 .price-ends > span:last-child {
@@ -270,7 +309,7 @@ table {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 20px;
+  gap: 10px 20px;
   min-height: 44px;
 }
 
@@ -285,13 +324,13 @@ table {
   border-radius: 22px;
   color: var(--paper);
   background: var(--ink);
-  font-size: 0.92rem;
-  font-weight: 620;
+  font-size: var(--text-s);
+  font-weight: 600;
   cursor: pointer;
 }
 
 .band-button:hover {
-  background: #34423a;
+  background: var(--ink-hover);
 }
 
 .price-breakdown {
@@ -300,10 +339,10 @@ table {
 }
 
 .price-breakdown dd {
-  font-size: 1.45rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
@@ -334,16 +373,16 @@ table {
 }
 
 h2 {
-  font-size: 1.35rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 
 .unit-note {
   white-space: nowrap;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-s);
 }
 
 .map-viewport {
@@ -378,7 +417,7 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.88rem;
+  font-size: var(--text-s);
   white-space: nowrap;
 }
 
@@ -395,12 +434,12 @@ h2 {
 .control-hint,
 .table-note {
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: var(--text-s);
 }
 
 .map-source {
   margin-top: 8px;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .map-house {
@@ -490,11 +529,11 @@ h2 {
 
 .house-result strong {
   display: block;
-  font-size: 1.9rem;
-  font-weight: 730;
+  font-size: var(--text-2xl);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
 }
 
 .house-result strong:empty {
@@ -519,7 +558,7 @@ h2 {
   justify-content: space-between;
   gap: 12px;
   min-height: 56px;
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .switch-row {
@@ -582,7 +621,7 @@ h2 {
   border: 1px solid var(--control);
   border-radius: 8px;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--text-s);
   font-weight: 400;
   background: var(--paper);
   white-space: nowrap;
@@ -605,7 +644,7 @@ h2 {
   outline: none;
   background: transparent;
   color: var(--ink);
-  font-size: 1rem;
+  font-size: var(--text-m);
 }
 
 .segments {
@@ -619,7 +658,7 @@ h2 {
   grid-column: 1 / -1;
   margin-bottom: 8px;
   padding: 0;
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .segments label {
@@ -638,7 +677,7 @@ h2 {
   min-height: 44px;
   margin-right: -1px;
   border: 1px solid var(--control);
-  font-size: 0.95rem;
+  font-size: var(--text-m);
 }
 
 .segments label:first-of-type span {
@@ -683,7 +722,7 @@ h2 {
 }
 
 .benefit-row:hover {
-  background: #f5f7f4;
+  background: var(--hover);
 }
 
 /* Das Diagramm dient dem Vergleich und soll beim Erfassen nicht ablenken. Nur das gewählte Haus behält die volle
@@ -747,7 +786,7 @@ h2 {
 }
 
 .benefit-value {
-  font-weight: 620;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -763,7 +802,7 @@ h2 {
   grid-row: 1;
   grid-column: 2 / -1;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--text-s);
   font-weight: 400;
 }
 
@@ -805,9 +844,9 @@ summary::-webkit-details-marker {
 }
 
 .summary-title {
-  font-size: 1.35rem;
+  font-size: var(--text-xl);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 
 .calculation > summary:hover .summary-title {
@@ -848,7 +887,7 @@ summary::-webkit-details-marker {
 
 .details-content h2 {
   margin-bottom: 14px;
-  font-size: 1.15rem;
+  font-size: var(--text-l);
 }
 
 .assumptions {
@@ -900,8 +939,9 @@ summary::-webkit-details-marker {
 
 table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 0.88rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-s);
 }
 
 th,
@@ -924,7 +964,7 @@ td {
 
 thead th {
   border-bottom-color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
   vertical-align: bottom;
 }
 
@@ -934,7 +974,7 @@ thead span {
 }
 
 tbody tr:hover {
-  background: #f5f7f4;
+  background: var(--hover);
 }
 
 #settlement-house-rows td:last-child,
@@ -944,6 +984,11 @@ tfoot {
 
 td.negative {
   color: var(--error);
+}
+
+/* Die Linie über der Summe ersetzt jene der letzten sichtbaren Zeile. */
+tbody:has(+ tfoot) > tr:is(:last-child, :has(+ [hidden]:last-child)) > * {
+  border-bottom: 0;
 }
 
 tfoot :is(th, td) {
@@ -983,7 +1028,7 @@ select {
   align-items: center;
   gap: 8px 20px;
   margin-top: 14px;
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .step-controls select {
@@ -997,7 +1042,7 @@ select {
 
 #steps h3 {
   margin: 26px 0 8px;
-  font-size: 1rem;
+  font-size: var(--text-m);
 }
 
 .steps {
@@ -1034,7 +1079,7 @@ select {
 }
 
 .step-title {
-  font-weight: 620;
+  font-weight: 600;
 }
 
 .step-result {
@@ -1120,7 +1165,7 @@ select {
 }
 
 .row-detail:hover {
-  background: none;
+  background: var(--paper);
 }
 
 /* Auf schmalen Geräten ist die Tabelle breiter als der Bildschirm. Die Einzelheiten bleiben trotzdem ganz sichtbar. */
@@ -1129,7 +1174,7 @@ select {
   left: 0;
   width: 100cqw;
   padding: 6px 0 22px;
-  font-size: 1rem;
+  font-size: var(--text-m);
   text-align: left;
   white-space: normal;
 }
@@ -1153,7 +1198,7 @@ select {
   margin: 0;
   padding: 10px 14px;
   font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1177,7 +1222,7 @@ select {
   gap: 0 20px;
   padding-block: 18px 40px;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-s);
 }
 
 .data-controls .data-status {
@@ -1186,6 +1231,10 @@ select {
 
 [data-error="true"] {
   color: var(--error);
+}
+
+.text-button:hover {
+  text-decoration-thickness: 2px;
 }
 
 .text-button {
@@ -1206,8 +1255,8 @@ select {
   border: 1px solid var(--control);
   border-radius: 22px;
   background: var(--paper);
-  font-size: 0.92rem;
-  font-weight: 620;
+  font-size: var(--text-s);
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -1224,7 +1273,7 @@ select {
 }
 
 .primary-button:hover {
-  background: #34423a;
+  background: var(--ink-hover);
 }
 
 #replace-dialog {
@@ -1259,6 +1308,10 @@ select {
 
   .benefit-bar {
     top: 15px;
+  }
+
+  .row-toggle {
+    min-height: 44px;
   }
 }
 
@@ -1314,15 +1367,30 @@ select {
     font-size: 4.2rem;
   }
 
+  /* Hier ist der Knopf zweizeilig und braucht mehr reservierte Höhe. */
   .price-ends {
-    flex-wrap: wrap;
-    align-content: start;
-    min-height: 100px;
+    min-height: 54px;
   }
 
   .price-ends .band-button {
-    order: 1;
-    width: 100%;
+    line-height: 1.2;
+  }
+
+  /* Die erste Spalte bleibt beim seitlichen Schieben stehen, sonst fehlt den Zahlen ihr Haus oder Monat. */
+  tr {
+    background: var(--paper);
+  }
+
+  th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: inherit;
+  }
+
+  /* Eingerückte und ausgerichtete Formeln brechen auf schmalen Geräten sonst mit Lücken um. */
+  .step pre {
+    white-space: pre-line;
   }
 
   .price-breakdown {
@@ -1332,7 +1400,7 @@ select {
   }
 
   .price-breakdown dd {
-    font-size: 1.15rem;
+    font-size: var(--text-l);
   }
 
   .settlement-overview {
@@ -1369,6 +1437,20 @@ select {
 
   .step-body {
     padding-left: 0;
+  }
+}
+
+/* Zwischen den Preisen bleibt hier zu wenig Platz für den Knopf, er steht deshalb auf einer eigenen Zeile. */
+@media (max-width: 350px) {
+  .price-ends {
+    flex-wrap: wrap;
+    align-content: start;
+    min-height: 100px;
+  }
+
+  .price-ends .band-button {
+    order: 1;
+    width: 100%;
   }
 }
 
