@@ -4,7 +4,9 @@ const solarCalculator = (() => {
   const MONTHLY_FEE = 3;
   // Nur ein Startwert. Der Satz ist in den Annahmen änderbar, damit eine Erhöhung keine Anpassung am Code braucht.
   const DEFAULT_VAT_PERCENT = 8.1;
-  const DAY_SHARES = { low: 0.25, medium: 0.5, high: 0.75 };
+  // Ein Wert pro Stufe gilt fürs ganze Jahr und gleicht lange Sommertage und kurze Wintertage aus. Abgestimmt sind die Werte
+  // auf eine Stundenrechnung der Siedlung mit gemessener Produktion von August 2025 bis Juli 2026 und typischen Tagesverläufen.
+  const DAY_SHARES = { low: 0.35, medium: 0.5, high: 0.65 };
   // Geprüft mit den Messwerten einer Anlage am Dohlenweg von Juni 2024 bis November 2026 und mit Satellitendaten für alle
   // Dachrichtungen. Für die ganze Siedlung weichen die Anteile weniger als 1.5 Prozentpunkte ab, der Ertrag von 1000 kWh/kWp
   // liegt rund 4 % unter dem gerechneten Wert. Eigene Anteile pro Haus ändern das Ergebnis kaum und fehlen deshalb.

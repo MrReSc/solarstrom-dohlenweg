@@ -84,8 +84,8 @@ test("teilt knappen Nachbarstrom proportional zum Bedarf in den Solarstunden", (
     { ...house(8, { kwh: 7200 }), profile: "high" },
   ]);
   const [, first, second] = result.houses;
-  // Doppelter Verbrauch und dreifacher Tagesanteil ergeben den sechsfachen Bedarf.
-  approximately(second.bought, 6 * first.bought);
+  // Der Bedarf entspricht Verbrauch mal Tagesanteil, also 3600 × 35 % und 7200 × 65 %.
+  approximately(second.bought / first.bought, (7200 * 0.65) / (3600 * 0.35));
   approximately(first.bought + second.bought, result.annual.sold);
 });
 
@@ -104,8 +104,9 @@ test("deckt höchstens den Restbedarf und schreibt Verkäufe nach PV-Überschuss
   assert.ok(firstPv.sold > 2 * secondPv.sold);
   // Von April bis September ist der Bedarf von 400 kWh gedeckt. Im Februar sind nur 140, im März 380, im Oktober 320 und im
   // November 80 kWh vorhanden. Im Januar und Dezember sind es 30 kWh für 410 kWh, weil auch Haus 10 noch Strom braucht.
-  approximately(lowBuyer.bought, 6 * 100 + 35 + 95 + 80 + 20 + 2 * 30 * 100 / 410);
-  approximately(highBuyer.bought, 3 * lowBuyer.bought);
+  // Haus 6 braucht 140 und Haus 8 260 kWh.
+  approximately(lowBuyer.bought, 6 * 140 + 0.35 * (140 + 380 + 320 + 80) + 2 * 30 * 140 / 410);
+  approximately(highBuyer.bought, lowBuyer.bought * 260 / 140);
 });
 
 test("berechnet die zulässige Spanne und den ausgewogenen Preis für zwei Häuser", () => {

@@ -66,7 +66,7 @@ const calculationExplanation = (() => {
       title: "Strom in einem Monat", scope: "month",
       steps: [{
         key: "demand", title: "Verbrauch in den Solarstunden", parts: ["consumption", "daytime"],
-        text: "Der Verbrauch im Haushalt wird gleichmässig auf zwölf Monate verteilt. Eine Wärmepumpe braucht den Strom vor allem im Winter. Ihr Verbrauch hat deshalb für jeden Monat einen festen Anteil. Die Anteile stammen aus Messwerten einer Wärmepumpe am Dohlenweg von September 2025 bis August 2026.\nSolarstrom hilft nur, wenn er gleichzeitig gebraucht wird. Die Angabe «Tagsüber zuhause» bestimmt, welcher Teil des Verbrauchs in die Solarstunden fällt. Bei «Wenig» sind es 25 %, bei «Mittel» 50 % und bei «Viel» 75 %.",
+        text: "Der Verbrauch im Haushalt wird gleichmässig auf zwölf Monate verteilt. Eine Wärmepumpe braucht den Strom vor allem im Winter. Ihr Verbrauch hat deshalb für jeden Monat einen festen Anteil. Die Anteile stammen aus Messwerten einer Wärmepumpe am Dohlenweg von September 2025 bis August 2026.\nSolarstrom hilft nur, wenn er gleichzeitig gebraucht wird. Die Angabe «Tagsüber zuhause» bestimmt, welcher Teil des Verbrauchs in die Solarstunden fällt. Bei «Wenig» sind es 35 %, bei «Mittel» 50 % und bei «Viel» 65 %. Die Werte gelten für das ganze Jahr und gleichen lange Sommertage und kurze Wintertage aus.",
       }, {
         key: "production", title: "Produktion der eigenen Anlage", parts: ["production"],
         text: "Die Anlagengrösse und der Solarertrag ergeben die Produktion pro Jahr. Im Sommer ist sie höher als im Winter, deshalb hat jeder Monat einen festen Anteil. Ohne eigene Anlage ist die Produktion null.",

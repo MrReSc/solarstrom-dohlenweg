@@ -52,9 +52,9 @@ test("zeigt den Verbrauch der Wärmepumpe getrennt vom Haushalt", () => {
 test("erklärt die Zuteilung bei knappem Strom", () => {
   const state = scenario({ 4: [2, 0], 6: [0, 4800, "low"], 8: [0, 4800, "high"] });
   const lines = linesFor(state, 8, "trade");
-  // Im Juni sind 280 kWh vorhanden. Haus 6 braucht davon 100 und Haus 8 300 kWh.
+  // Im Juni sind 280 kWh vorhanden. Haus 6 braucht davon 140 und Haus 8 260 kWh.
   assert.match(lines, /Kaufanteil = 280 ÷ 400 = 70 %/);
-  assert.match(lines, /300 × 70 % = 210 kWh$/);
+  assert.match(lines, /260 × 70 % = 182 kWh$/);
 });
 
 test("liefert für jedes Haus, jeden Monat und jeden Ausgang vollständige Schritte", () => {
