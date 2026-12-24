@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const {
-  calculatePrices, getDefaultTariffYear, parseConsumption,
+  addVat, calculateFee, getTariffPrice, getDefaultTariffYear, parseConsumption,
 } = require("./calculator.js");
 
 test("verwendet die veröffentlichten Basistarife mit MWST", () => {
@@ -11,10 +11,16 @@ test("verwendet die veröffentlichten Basistarife mit MWST", () => {
     ["2026", "25.76", "27.84656"],
     ["2027", "21.48", "23.21988"],
   ]) {
-    const prices = calculatePrices(year);
-    assert.equal(prices.beforeVatRp.toFixed(2), beforeVat);
-    assert.equal(prices.gridRp.toFixed(5), grid);
+    assert.equal(getTariffPrice(year).toFixed(2), beforeVat);
+    assert.equal(addVat(getTariffPrice(year), 8.1).toFixed(5), grid);
   }
+});
+
+test("rechnet Preise und Gebühr mit dem angegebenen MWST-Satz", () => {
+  assert.equal(calculateFee(8.1).toFixed(3), "38.916");
+  assert.equal(calculateFee(0), 36);
+  assert.equal(addVat(20, 0), 20);
+  assert.equal(addVat(20, 10), 22);
 });
 
 test("verwendet den neusten Thurplus Tarif als Standard", () => {

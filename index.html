@@ -163,11 +163,16 @@
               <label for="settlement-tariff">Stromtarif</label>
               <select id="settlement-tariff"></select>
               <div class="custom-price" id="custom-price" hidden>
-                <label for="settlement-custom-price">Netzstrompreis<span class="control-hint">inkl. MWST und Abgaben</span></label>
+                <label for="settlement-custom-price">Netzstrompreis<span class="control-hint">inkl. Abgaben, exkl. MWST</span></label>
                 <div class="unit-field">
                   <input type="text" inputmode="decimal" id="settlement-custom-price" autocomplete="off">
                   <span>Rp./kWh</span>
                 </div>
+              </div>
+              <label for="settlement-vat">Mehrwertsteuer</label>
+              <div class="unit-field">
+                <input type="text" inputmode="decimal" id="settlement-vat" autocomplete="off">
+                <span>%</span>
               </div>
               <label for="settlement-feed-in">Einspeisevergütung</label>
               <div class="unit-field">
@@ -181,8 +186,8 @@
               </div>
             </div>
             <dl class="tariff-breakdown">
-              <div id="grid-price-row"><dt>Netzstrom inkl. MWST und Abgaben</dt><dd id="settlement-grid-price"></dd></div>
-              <div><dt>Gebühr pro Haus und Jahr</dt><dd id="settlement-fee"></dd></div>
+              <div><dt>Netzstrom inkl. MWST und Abgaben</dt><dd id="settlement-grid-price"></dd></div>
+              <div><dt>Gebühr pro Haus und Jahr inkl. MWST</dt><dd id="settlement-fee"></dd></div>
             </dl>
           </section>
 

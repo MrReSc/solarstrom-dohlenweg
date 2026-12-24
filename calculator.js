@@ -2,8 +2,12 @@
 
 const solarCalculator = (() => {
   const MONTHLY_FEE = 3;
-  const VAT_RATE = 0.081;
+  // Nur ein Startwert. Der Satz ist in den Annahmen änderbar, damit eine Erhöhung keine Anpassung am Code braucht.
+  const DEFAULT_VAT_PERCENT = 8.1;
   const DAY_SHARES = { low: 0.25, medium: 0.5, high: 0.75 };
+  // Geprüft mit den Messwerten einer Anlage am Dohlenweg von Juni 2024 bis November 2026 und mit Satellitendaten für alle
+  // Dachrichtungen. Für die ganze Siedlung weichen die Anteile weniger als 1.5 Prozentpunkte ab, der Ertrag von 1000 kWh/kWp
+  // liegt rund 4 % unter dem gerechneten Wert. Eigene Anteile pro Haus ändern das Ergebnis kaum und fehlen deshalb.
   const PRODUCTION_SHARES = [2, 4, 8, 11, 13, 14, 14, 12, 10, 7, 3, 2];
   // Die Anteile stammen aus den Messwerten einer Wärmepumpe am Dohlenweg von September 2025 bis August 2026. Sie sind aus
   // dem Diagramm abgelesen und auf ganze Prozent gerundet. Die Häuser sind ähnlich gebaut, deshalb gelten sie für alle.
@@ -43,29 +47,28 @@ const solarCalculator = (() => {
     return Number.isFinite(value) ? value : null;
   }
 
-  function calculatePrices(tariffYear) {
-    const { components } = TARIFFS[tariffYear];
-    const beforeVatRp = Object.values(components).reduce((sum, component) => sum + component, 0);
-    return { beforeVatRp, gridRp: beforeVatRp + beforeVatRp * VAT_RATE };
-  }
+  const addVat = (amount, vatPercent) => amount + amount * vatPercent / 100;
 
-  function isCommunitySolarMonth(monthIndex) {
-    return monthIndex >= 1 && monthIndex <= 9;
-  }
+  // Der Tarif ist wie im Tarifblatt ohne MWST angegeben.
+  const getTariffPrice = (tariffYear) =>
+    Object.values(TARIFFS[tariffYear].components).reduce((sum, component) => sum + component, 0);
+
+  // Thurplus weist die Gebühr im Preisblatt ohne MWST aus. Verglichen wird sie mit Preisen inklusive MWST.
+  const calculateFee = (vatPercent) => addVat(MONTHLY_FEE * MONTH_NAMES.length, vatPercent);
 
   function roundThreshold(value, round) {
     const hundredths = value * 100;
     const nearest = Math.round(hundredths);
     // Gleicht Darstellungsfehler aus, wenn die rechnerische Grenze bereits auf einem Hundertstel liegt.
-    if (Math.abs(hundredths - nearest) <= Math.abs(hundredths) * Number.EPSILON) {
+    if (Math.abs(hundredths - nearest) <= Math.abs(hundredths) * Number.EPSILON * 8) {
       return nearest / 100;
     }
     return round(hundredths) / 100;
   }
 
   return {
-    TARIFFS, VAT_RATE, DAY_SHARES, PRODUCTION_SHARES, HEAT_PUMP_SHARES, MONTH_NAMES, MONTHLY_FEE,
-    getDefaultTariffYear, parseConsumption, calculatePrices, isCommunitySolarMonth, roundThreshold,
+    TARIFFS, DEFAULT_VAT_PERCENT, DAY_SHARES, PRODUCTION_SHARES, HEAT_PUMP_SHARES, MONTH_NAMES, MONTHLY_FEE,
+    getDefaultTariffYear, parseConsumption, getTariffPrice, addVat, calculateFee, roundThreshold,
   };
 })();
 

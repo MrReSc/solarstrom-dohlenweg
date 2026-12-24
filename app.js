@@ -1,7 +1,7 @@
 "use strict";
 
-const { TARIFFS, MONTH_NAMES, parseConsumption } = solarCalculator;
-const { FEE_CHF, CUSTOM_TARIFF, gridPriceFor, initialState, emptyState, readState, isAmount, isWorthwhile, isHeatPumpTooHigh, missingFor, calculateSettlement } = settlementCalculator;
+const { TARIFFS, MONTH_NAMES, getTariffPrice, parseConsumption } = solarCalculator;
+const { CUSTOM_TARIFF, initialState, emptyState, readState, isAmount, isWorthwhile, isHeatPumpTooHigh, missingFor, calculateSettlement } = settlementCalculator;
 
 const { explain } = calculationExplanation;
 
@@ -75,7 +75,7 @@ const stepMonth = byId("step-month");
 const importFile = byId("import-file");
 const replaceDialog = byId("replace-dialog");
 const importStatus = byId("import-status");
-const settingFields = [["settlement-custom-price", "gridPriceRp"], ["settlement-feed-in", "feedInRp"], ["settlement-yield", "yieldKwhPerKwp"]];
+const settingFields = [["settlement-custom-price", "gridPriceRp"], ["settlement-vat", "vatPercent"], ["settlement-feed-in", "feedInRp"], ["settlement-yield", "yieldKwhPerKwp"]];
 const houseButtons = new Map();
 // Die Schritte werden bei jeder Eingabe neu gezeichnet. Ohne diese Merkliste würden sie dabei zuklappen.
 const openSteps = new Set();
@@ -508,13 +508,9 @@ function renderSteps() {
 }
 
 function renderDetails(result) {
-  const custom = state.tariffYear === CUSTOM_TARIFF;
-  byId("custom-price").hidden = !custom;
-  byId("grid-price-row").hidden = custom;
-  if (!custom) {
-    byId("settlement-grid-price").textContent = formatPrice(result.gridRp);
-  }
-  byId("settlement-fee").textContent = `CHF ${money.format(FEE_CHF)}`;
+  byId("custom-price").hidden = state.tariffYear !== CUSTOM_TARIFF;
+  byId("settlement-grid-price").textContent = result.gridRp === null ? "" : formatPrice(result.gridRp);
+  byId("settlement-fee").textContent = result.feeChf === null ? "" : `CHF ${money.format(result.feeChf)}`;
   const pending = !result.houses;
   byId("detail-pending").hidden = !pending;
   byId("detail-results").hidden = pending;
@@ -679,7 +675,7 @@ byId("toggle-steps").addEventListener("click", () => {
 tariff.addEventListener("change", () => {
   // Der bisherige Preis dient als Startwert. Ein leeres Feld würde das ganze Ergebnis ausblenden.
   if (tariff.value === CUSTOM_TARIFF && state.gridPriceRp === null) {
-    state.gridPriceRp = Math.round(gridPriceFor(state) * 100) / 100;
+    state.gridPriceRp = Math.round(getTariffPrice(state.tariffYear) * 100) / 100;
   }
   state.tariffYear = tariff.value;
   renderSettings();

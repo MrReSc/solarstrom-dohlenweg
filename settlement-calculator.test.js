@@ -2,14 +2,14 @@
 
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { calculatePrices } = require("./calculator.js");
+const { addVat, calculateFee, getTariffPrice } = require("./calculator.js");
 const {
   HOUSE_NUMBERS, initialState, emptyState, readState, missingFor, calculateSettlement,
 } = require("./settlement-calculator.js");
 
 // Die Tests sollen nicht von den geschätzten Startwerten abhängen, die sich jederzeit ändern dürfen.
 function blankState() {
-  const state = initialState();
+  const state = { ...initialState(), vatPercent: 8.1 };
   state.houses = state.houses.map((house) => ({
     ...house, active: true, capacityKwp: null, profile: "medium", consumptionKwh: null, hasHeatPump: false, heatPumpKwh: 3000,
   }));
@@ -23,18 +23,6 @@ const approximately = (actual, expected) => assert.ok(
 function house(number, { kwp = 0, kwh = 1200, ...overrides } = {}) {
   const original = blankState().houses.find((entry) => entry.number === number);
   return { ...original, hasPv: kwp > 0, capacityKwp: kwp || null, consumptionKwh: kwh, ...overrides };
-}
-
-function legacyState(version, entries = {}) {
-  const { priceRp, ...state } = blankState();
-  return {
-    ...state, version, tariffYear: "2026",
-    houses: state.houses.map(({ consumptionKwh, ...entry }) => ({
-      ...entry, period: "year",
-      consumption: { year: [null], quarter: Array(4).fill(null), month: Array(12).fill(null) },
-      ...entries[entry.number],
-    })),
-  };
 }
 
 const calculate = (houses, overrides = {}) => calculateSettlement({
@@ -71,7 +59,7 @@ test("liefert mit den Startwerten sofort ein Ergebnis, das auch der Import akzep
   assert.ok(result.houses);
 });
 
-test("bilanziert den Energiefluss je Monat und hält Nachbarstrom im Winter bei null", () => {
+test("bilanziert den Energiefluss je Monat und teilt auch im Winter nur den Überschuss", () => {
   const result = calculate([house(4, { kwp: 8 }), house(6), house(8, { kwh: 2400 })]);
 
   for (const month of result.months) {
@@ -79,28 +67,29 @@ test("bilanziert den Energiefluss je Monat und hält Nachbarstrom im Winter bei 
     approximately(month.production, month.own + month.sold + month.fedIn);
     approximately(month.sold, month.bought);
   }
-  for (const index of [0, 10, 11]) {
+  // Im Januar und Dezember bleiben von 160 kWh Produktion nach dem Eigenverbrauch 110 kWh für einen Bedarf von 150 kWh.
+  for (const index of [0, 11]) {
     const month = result.months[index];
-    assert.equal(month.bought, 0);
-    assert.ok(month.own > 0);
-    assert.ok(month.fedIn > 0);
+    approximately(month.bought, 110);
+    approximately(month.fedIn, 0);
   }
   approximately(result.houses[2].bought, 2 * result.houses[1].bought);
-  approximately(result.annual.bought, 1350);
+  approximately(result.annual.bought, 10 * 150 + 2 * 110);
 });
 
-test("teilt Nachbarstrom proportional zum Verbrauch trotz unterschiedlicher Profile", () => {
+test("teilt knappen Nachbarstrom proportional zum Bedarf in den Solarstunden", () => {
   const result = calculate([
     house(4, { kwp: 0.8, kwh: 0 }),
     { ...house(6, { kwh: 3600 }), profile: "low" },
     { ...house(8, { kwh: 7200 }), profile: "high" },
   ]);
   const [, first, second] = result.houses;
-  approximately(second.bought, 2 * first.bought);
+  // Doppelter Verbrauch und dreifacher Tagesanteil ergeben den sechsfachen Bedarf.
+  approximately(second.bought, 6 * first.bought);
   approximately(first.bought + second.bought, result.annual.sold);
 });
 
-test("verteilt Bezugsanteile über dem Restbedarf und schreibt Verkäufe nach PV-Überschuss gut", () => {
+test("deckt höchstens den Restbedarf und schreibt Verkäufe nach PV-Überschuss gut", () => {
   const result = calculate([
     house(4, { kwp: 4 }),
     house(10, { kwp: 2 }),
@@ -113,21 +102,22 @@ test("verteilt Bezugsanteile über dem Restbedarf und schreibt Verkäufe nach PV
   approximately(june.sold, 400);
   const [firstPv, secondPv, lowBuyer, highBuyer] = result.houses;
   assert.ok(firstPv.sold > 2 * secondPv.sold);
-  // Nur im Februar reicht der Überschuss von 140 kWh nicht aus, um den Restbedarf von 100 kWh zu decken.
-  approximately(lowBuyer.bought, 8 * 100 + 70);
-  assert.ok(highBuyer.bought > lowBuyer.bought);
+  // Von April bis September ist der Bedarf von 400 kWh gedeckt. Im Februar sind nur 140, im März 380, im Oktober 320 und im
+  // November 80 kWh vorhanden. Im Januar und Dezember sind es 30 kWh für 410 kWh, weil auch Haus 10 noch Strom braucht.
+  approximately(lowBuyer.bought, 6 * 100 + 35 + 95 + 80 + 20 + 2 * 30 * 100 / 410);
+  approximately(highBuyer.bought, 3 * lowBuyer.bought);
 });
 
 test("berechnet die zulässige Spanne und den ausgewogenen Preis für zwei Häuser", () => {
   const result = calculate([house(4, { kwp: 8 }), house(6)]);
   assert.equal(result.status, "feasible");
   assert.equal(result.fairPriceRp, 17.92);
-  assert.equal(result.bounds.firstPrice, 16);
-  assert.equal(result.bounds.lastPrice, 19.84);
+  assert.equal(result.bounds.firstPrice, 14.49);
+  assert.equal(result.bounds.lastPrice, 21.36);
   assert.deepEqual(result.bounds.minimum.numbers, [4]);
   assert.deepEqual(result.bounds.maximum.numbers, [6]);
-  approximately(result.houses[0].benefit, 8.64);
-  approximately(result.houses[1].benefit, 8.66952);
+  approximately(result.houses[0].benefit, 20.604);
+  approximately(result.houses[1].benefit, 20.64336);
   for (const party of result.houses) {
     approximately(party.without - party.withCommunity, party.benefit);
   }
@@ -137,11 +127,11 @@ test("maximiert den kleinsten Jahresvorteil bei ungleichem Solarstrombezug", () 
   const parties = [house(4, { kwp: 8 }), house(6), house(8, { kwh: 2400 })];
   const balanced = calculate(parties);
   assert.equal(balanced.fairPriceRp, 12.96);
-  assert.equal(balanced.bounds.firstPrice, 10.67);
-  assert.equal(balanced.bounds.lastPrice, 19.84);
+  assert.equal(balanced.bounds.firstPrice, 10.27);
+  assert.equal(balanced.bounds.lastPrice, 21.05);
   const minimum = Math.min(...balanced.houses.map(({ benefit }) => benefit));
-  approximately(minimum, 30.96);
-  for (let cents = 1067; cents <= 1984; cents++) {
+  approximately(minimum, 46.396);
+  for (let cents = 1027; cents <= 2105; cents++) {
     const change = (cents / 100 - balanced.fairPriceRp) / 100;
     const competingMinimum = Math.min(...balanced.houses.map(({ sold, bought, benefit }) =>
       benefit + (sold - bought) * change,
@@ -179,17 +169,18 @@ test("meldet fehlenden Handel, einzelne ungedeckte Gebühren und unvereinbare Gr
   const uncovered = calculate([producer, house(6), house(8, { kwh: 0 })]);
   assert.equal(uncovered.status, "uncovered");
   assert.deepEqual(uncovered.bounds.uncovered, [8]);
-  assert.equal(uncovered.houses[2].benefit, -36);
+  approximately(uncovered.houses[2].benefit, -38.916);
 });
 
 test("rundet die Preisgrenzen nach innen und verhindert Empfehlungen ausserhalb der Spanne", () => {
   const producer = house(4, { kwp: 8 });
-  const gridRp = calculatePrices("2026").gridRp;
+  const gridRp = addVat(getTariffPrice("2026"), 8.1);
+  const feeRp = calculateFee(8.1) * 100;
   const nearBoundary = (lower, upper) => {
-    const volume = 3600 / (gridRp - upper);
+    const volume = feeRp / (gridRp - upper);
     return calculate(
-      [producer, house(6, { kwh: volume * 12 / (9 * 0.5) })],
-      { feedInRp: lower - 3600 / volume },
+      [producer, house(6, { kwh: volume / 0.5 })],
+      { feedInRp: lower - feeRp / volume },
     );
   };
   assert.equal(nearBoundary(18.004, 18.005).status, "precision");
@@ -206,9 +197,9 @@ test("rechnet mit dem selbst gewählten Preis und lässt den fairen Preis unver�
   assert.equal(fair.chosenPriceRp, fair.fairPriceRp);
   assert.equal(fair.positiveCount, 3);
 
-  const manual = calculate(houses, { priceRp: 21 });
+  const manual = calculate(houses, { priceRp: 22 });
   assert.equal(manual.fairPriceRp, fair.fairPriceRp);
-  assert.equal(manual.chosenPriceRp, 21);
+  assert.equal(manual.chosenPriceRp, 22);
   assert.equal(manual.positiveCount, 2);
   assert.ok(manual.houses[1].benefit < 0);
   approximately(manual.totalBenefit, fair.totalBenefit);
@@ -228,7 +219,7 @@ test("prüft JSON-Version, jede Adresse und jede Eingabe vor der Übernahme", ()
   input.houses[0].capacityKwp = 6.75;
   input.houses[0].active = false;
   assert.deepEqual(readState(JSON.parse(JSON.stringify(input))), input);
-  assert.throws(() => readState({ ...input, version: 7 }), /Dateiversion/);
+  assert.throws(() => readState({ ...input, version: input.version - 1 }), /Dateiversion/);
   assert.throws(() => readState({ ...input, tariffYear: Number(input.tariffYear) }), /Tarif/);
   assert.throws(() => readState({ ...input, priceRp: -1 }), /Tarif/);
   assert.throws(() => readState({ ...input, houses: input.houses.slice(1) }), /17 Adressen/);
@@ -239,43 +230,18 @@ test("prüft JSON-Version, jede Adresse und jede Eingabe vor der Übernahme", ()
   assert.throws(() => readState(input), /Dohlenweg 6/);
 });
 
-test("rechnet Quartals- und Monatswerte älterer Dateien in den Jahresverbrauch um", () => {
-  const consumption = { year: [999], quarter: [300, 600, 900, 1200], month: [...Array(11).fill(10), null] };
-  const migrated = readState(legacyState(3, {
-    4: { period: "quarter", consumption, capacityKwp: 7.5 },
-    6: { period: "month", consumption },
-    8: { period: "year", consumption, active: false },
-  }));
-  assert.equal(migrated.version, 6);
-  assert.equal(migrated.priceRp, null);
-  const [first, second, third] = migrated.houses;
-  assert.deepEqual(first, { ...blankState().houses[0], capacityKwp: 7.5, consumptionKwh: 3000 });
-  assert.equal(second.consumptionKwh, null);
-  assert.equal(third.consumptionKwh, 999);
-  assert.equal(third.active, false);
-  const broken = legacyState(3, { 6: { consumption: { ...consumption, month: [1] } } });
-  assert.throws(() => readState(broken), /Dohlenweg 6/);
-});
-
-test("übernimmt Version 1 mit allen Häusern aktiv und Version 2 ohne die frühere Preiswahl", () => {
-  const first = legacyState(1);
-  first.houses = first.houses.map(({ active, ...entry }) => entry);
-  assert.ok(readState(first).houses.every(({ active }) => active));
-  const second = readState({ ...legacyState(2), priceStrategy: "lowest" });
-  assert.equal(Object.hasOwn(second, "priceStrategy"), false);
-});
-
 test("verteilt den Strom der Wärmepumpe mit Schwerpunkt im Winter ohne den Jahresverbrauch zu ändern", () => {
   const buyer = (hasHeatPump) => house(6, { kwh: 6000, hasHeatPump });
-  const producer = house(4, { kwp: 30 });
+  const producer = house(4, { kwp: 8 });
   const without = calculate([producer, buyer(false)]).houses[1];
   const withPump = calculate([producer, buyer(true)]).houses[1];
   assert.equal(buyer(true).heatPumpKwh, 3000);
   approximately(withPump.consumption, 6000);
   approximately(withPump.months[0].consumption, 250 + 720);
   approximately(withPump.months[6].consumption, 250);
-  // Von Februar bis Oktober fallen 42 % statt 75 % des Wärmepumpenstroms an, davon die Hälfte in die Solarstunden.
-  approximately(without.bought - withPump.bought, 3000 * (0.75 - 0.42) / 2);
+  // Der Pumpenstrom fällt in Monate mit wenig Überschuss. Dadurch kann das Haus weniger Solarstrom kaufen.
+  approximately(without.bought, 110 + 250 * 9 + 190 + 110);
+  approximately(withPump.bought, 110 + 270 + 305 + 215 + 155 + 3 * 125 + 170 + 215 + 190 + 110);
 });
 
 test("verlangt einen Wärmepumpenwert, der im Jahresverbrauch Platz hat", () => {
@@ -287,33 +253,46 @@ test("verlangt einen Wärmepumpenwert, der im Jahresverbrauch Platz hat", () => 
   assert.equal(missingFor(house(6, { kwh: 1000 })).heatPump, false);
 });
 
-test("ergänzt Version 4 um die ausgeschaltete Wärmepumpe und behält den gewählten Preis", () => {
-  const previous = { ...blankState(), version: 4, priceRp: 15 };
-  previous.houses = previous.houses.map(({ hasHeatPump, heatPumpKwh, ...entry }) => ({ ...entry, consumptionKwh: 4000 }));
-  const migrated = readState(previous);
-  assert.equal(migrated.priceRp, 15);
-  assert.ok(migrated.houses.every((entry) => entry.consumptionKwh === 4000 && !entry.hasHeatPump && entry.heatPumpKwh === 3000));
-});
-
 test("rechnet mit einem selber eingegebenen Netzstrompreis wie mit einem gleich hohen Tarif", () => {
   const houses = [house(4, { kwp: 30 }), house(6, { kwh: 6000 })];
   const published = calculate(houses);
-  const custom = calculate(houses, { tariffYear: "custom", gridPriceRp: calculatePrices("2026").gridRp });
+  const custom = calculate(houses, { tariffYear: "custom", gridPriceRp: getTariffPrice("2026") });
   assert.deepEqual(custom, published);
   const higher = calculate(houses, { tariffYear: "custom", gridPriceRp: 35 });
-  assert.equal(higher.gridRp, 35);
+  approximately(higher.gridRp, 35 * 1.081);
   assert.ok(higher.totalBenefit > published.totalBenefit);
   const empty = calculate(houses, { tariffYear: "custom", gridPriceRp: null });
   assert.equal(empty.status, "incomplete");
   assert.equal(empty.missingSettings, true);
 });
 
-test("speichert den eigenen Netzstrompreis und übernimmt Version 5 ohne ihn", () => {
+test("speichert den eigenen Netzstrompreis und weist ungültige Werte zurück", () => {
   const input = { ...blankState(), tariffYear: "custom", gridPriceRp: 31.5 };
   assert.deepEqual(readState(JSON.parse(JSON.stringify(input))), input);
   assert.throws(() => readState({ ...input, gridPriceRp: 0 }), /Tarif/);
   assert.throws(() => readState({ ...input, gridPriceRp: "31.5" }), /Tarif/);
-  assert.throws(() => readState({ ...input, version: 5 }), /Tarif/);
-  const { gridPriceRp, ...previous } = { ...blankState(), version: 5 };
-  assert.deepEqual(readState(previous), blankState());
+});
+
+test("wendet den MWST-Satz auf Tarif, eigenen Netzstrompreis und Gebühr an", () => {
+  const houses = [house(4, { kwp: 30 }), house(6, { kwh: 6000 })];
+  const higher = calculate(houses, { vatPercent: 10 });
+  approximately(higher.gridRp, 25.76 * 1.1);
+  approximately(higher.feeChf, 36 * 1.1);
+  const custom = calculate(houses, { tariffYear: "custom", gridPriceRp: 30, vatPercent: 10 });
+  approximately(custom.gridRp, 33);
+  approximately(custom.feeChf, 36 * 1.1);
+  for (const tariffYear of ["2026", "custom"]) {
+    const empty = calculate(houses, { tariffYear, gridPriceRp: 30, vatPercent: null });
+    assert.equal(empty.status, "incomplete");
+    assert.equal(empty.missingSettings, true);
+    assert.equal(empty.gridRp, null);
+    assert.equal(empty.feeChf, null);
+  }
+});
+
+test("speichert den MWST-Satz und weist ungültige Werte zurück", () => {
+  const input = { ...blankState(), vatPercent: 8.5 };
+  assert.deepEqual(readState(JSON.parse(JSON.stringify(input))), input);
+  assert.throws(() => readState({ ...input, vatPercent: -1 }), /Tarif/);
+  assert.throws(() => readState({ ...input, vatPercent: undefined }), /Tarif/);
 });

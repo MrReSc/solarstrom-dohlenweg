@@ -2,39 +2,37 @@
 
 const settlementCalculator = (() => {
   const {
-    TARIFFS, DAY_SHARES, PRODUCTION_SHARES, HEAT_PUMP_SHARES, MONTH_NAMES, MONTHLY_FEE, getDefaultTariffYear,
-    calculatePrices, isCommunitySolarMonth, roundThreshold,
+    TARIFFS, DEFAULT_VAT_PERCENT, DAY_SHARES, PRODUCTION_SHARES, HEAT_PUMP_SHARES, MONTH_NAMES, getDefaultTariffYear,
+    getTariffPrice, addVat, calculateFee, roundThreshold,
   } = typeof module === "undefined" ? solarCalculator : require("./calculator.js");
 
   const HOUSE_NUMBERS = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 19, 17, 15, 13, 11];
-  // Startwerte für neue Besucher, damit sofort ein Ergebnis sichtbar ist. Anlagen und Wärmepumpen sind von aussen
-  // erkennbar, die Verbräuche sind grobe Schätzungen und sollen durch die eigenen Werte ersetzt werden.
+  // Startwerte für neue Besucher, damit sofort ein Ergebnis sichtbar ist. Die Leistungen stammen aus dem
+  // öffentlichen Register der Elektrizitätsproduktionsanlagen des Bundes (map.geo.admin.ch, Stand Dezember 2026).
+  // Wärmepumpen sind von aussen erkennbar, die Verbräuche sind grobe Schätzungen und sollen durch die eigenen Werte ersetzt werden.
   // Reihenfolge: Teilnahme, Anlage in kWp (null ohne PV), Profil, Jahresverbrauch, Wärmepumpe in kWh (null ohne).
   const INITIAL_HOUSES = {
-    4: [true, 16, "medium", 5000, 2600],
+    4: [true, 14.69, "medium", 5000, 2600],
     6: [false, null, "low", 1200, null],
     8: [true, null, "medium", 3500, null],
-    10: [true, 8, "medium", 4500, null],
+    10: [true, 8.6, "medium", 4500, null],
     12: [true, null, "medium", 1500, null],
     14: [true, null, "medium", 1500, null],
-    16: [true, 8, "medium", 5000, null],
+    16: [true, 8.63, "medium", 5000, null],
     18: [true, null, "medium", 2500, null],
     20: [true, null, "medium", 3000, null],
     22: [true, null, "medium", 5000, null],
     24: [true, null, "medium", 2500, null],
-    26: [true, 8, "medium", 3000, null],
-    19: [true, 8, "medium", 4500, null],
-    17: [true, 8, "medium", 4500, null],
+    26: [true, 9.24, "medium", 3000, null],
+    19: [true, 7.98, "medium", 4500, null],
+    17: [true, 7.98, "medium", 4500, null],
     15: [true, null, "low", 5000, null],
-    13: [true, 8, "medium", 5000, 3000],
+    13: [true, 9.48, "medium", 5000, 3000],
     11: [true, null, "medium", 1200, null],
   };
-  // Nur noch für ältere Dateien nötig, die den Verbrauch auch pro Quartal oder Monat enthalten.
-  const LEGACY_PERIODS = { year: 1, quarter: 4, month: 12 };
-  const VERSION = 6;
+  const VERSION = 7;
   const CUSTOM_TARIFF = "custom";
   const DEFAULT_HEAT_PUMP_KWH = 3000;
-  const FEE_CHF = MONTHLY_FEE * MONTH_NAMES.length;
   const FLOW_KEYS = ["consumption", "daytime", "production", "own", "supply", "demand", "bought", "sold", "grid", "fedIn"];
   const newTotals = () => Object.fromEntries(FLOW_KEYS.map((key) => [key, 0]));
   const isAmount = (value) => Number.isFinite(value) && value >= 0 && Number.isSafeInteger(Math.ceil(value));
@@ -46,6 +44,7 @@ const settlementCalculator = (() => {
       tariffYear: getDefaultTariffYear(),
       // Der eigene Netzstrompreis bleibt auch beim Wechsel auf einen Thurplus Tarif erhalten.
       gridPriceRp: null,
+      vatPercent: DEFAULT_VAT_PERCENT,
       feedInRp: 8,
       yieldKwhPerKwp: 1000,
       // Ohne eigene Wahl folgt der Preis dem fairen Preis, auch wenn sich die Angaben der Häuser ändern.
@@ -70,31 +69,14 @@ const settlementCalculator = (() => {
     return state;
   }
 
-  function readLegacyConsumption({ period, consumption }) {
-    const valid = typeof period === "string" && Object.hasOwn(LEGACY_PERIODS, period)
-      && Object.entries(LEGACY_PERIODS).every(([key, size]) =>
-        Array.isArray(consumption?.[key]) && consumption[key].length === size
-        && Array.from(consumption[key]).every(isOptionalAmount),
-      );
-    if (!valid) {
-      return undefined;
-    }
-    const entries = consumption[period];
-    // Eine Teilsumme sähe wie ein vollständiger Jahresverbrauch aus. Deshalb bleibt das Feld in diesem Fall leer.
-    return entries.includes(null) ? null : entries.reduce((total, value) => total + value, 0);
-  }
-
   function readState(input) {
-    const version = input?.version;
-    if (![1, 2, 3, 4, 5, VERSION].includes(version)) {
+    if (input?.version !== VERSION) {
       throw new Error("Die Dateiversion wird nicht unterstützt.");
     }
-    const priceRp = version >= 4 ? input.priceRp : null;
-    const gridPriceRp = version >= 6 ? input.gridPriceRp : null;
-    const knownTariff = typeof input.tariffYear === "string"
-      && (Object.hasOwn(TARIFFS, input.tariffYear) || (version >= 6 && input.tariffYear === CUSTOM_TARIFF));
-    if (!knownTariff || !isOptionalAmount(gridPriceRp) || gridPriceRp === 0 || !isOptionalAmount(input.feedInRp)
-      || !isOptionalAmount(input.yieldKwhPerKwp) || !isOptionalAmount(priceRp)) {
+    const { tariffYear, gridPriceRp, vatPercent, feedInRp, yieldKwhPerKwp, priceRp } = input;
+    const knownTariff = typeof tariffYear === "string" && (Object.hasOwn(TARIFFS, tariffYear) || tariffYear === CUSTOM_TARIFF);
+    if (!knownTariff || !isOptionalAmount(gridPriceRp) || gridPriceRp === 0 || !isOptionalAmount(vatPercent) || !isOptionalAmount(feedInRp)
+      || !isOptionalAmount(yieldKwhPerKwp) || !isOptionalAmount(priceRp)) {
       throw new Error("Tarif oder Rechenannahmen sind ungültig.");
     }
     if (!Array.isArray(input.houses) || input.houses.length !== HOUSE_NUMBERS.length) {
@@ -106,10 +88,7 @@ const settlementCalculator = (() => {
       if (!HOUSE_NUMBERS.includes(house?.number) || houses.has(house.number)) {
         throw new Error("Die Datei enthält eine unbekannte oder doppelte Adresse.");
       }
-      const { number, hasPv, capacityKwp, profile } = house;
-      const active = version === 1 ? true : house.active;
-      const consumptionKwh = version >= 4 ? house.consumptionKwh : readLegacyConsumption(house);
-      const { hasHeatPump, heatPumpKwh } = version >= 5 ? house : { hasHeatPump: false, heatPumpKwh: DEFAULT_HEAT_PUMP_KWH };
+      const { number, active, hasPv, capacityKwp, profile, consumptionKwh, hasHeatPump, heatPumpKwh } = house;
       if (typeof active !== "boolean" || typeof hasPv !== "boolean" || !isOptionalAmount(capacityKwp) || capacityKwp === 0
         || typeof profile !== "string" || !Object.hasOwn(DAY_SHARES, profile)
         || !isOptionalAmount(consumptionKwh) || typeof hasHeatPump !== "boolean" || !isOptionalAmount(heatPumpKwh)) {
@@ -119,8 +98,7 @@ const settlementCalculator = (() => {
     }
 
     return {
-      version: VERSION, tariffYear: input.tariffYear, gridPriceRp, feedInRp: input.feedInRp, yieldKwhPerKwp: input.yieldKwhPerKwp,
-      priceRp,
+      version: VERSION, tariffYear, gridPriceRp, vatPercent, feedInRp, yieldKwhPerKwp, priceRp,
       houses: HOUSE_NUMBERS.map((number) => houses.get(number)),
     };
   }
@@ -149,52 +127,23 @@ const settlementCalculator = (() => {
     return total;
   }
 
-  function allocatePurchases(houses, available, totalDemand) {
-    if (available === totalDemand) {
-      return { purchases: houses.map(({ demand }) => demand), allocation: null };
-    }
-    if (available === 0) {
-      return { purchases: houses.map(() => 0), allocation: null };
-    }
-
-    const eligible = houses.filter(({ demand }) => demand > 0)
-      .map(({ consumption, demand }) => ({ consumption, demand, limit: demand / consumption }))
-      .sort((left, right) => left.limit - right.limit);
-    let remaining = available;
-    let weight = eligible.reduce((total, { consumption }) => total + consumption, 0);
-
-    // Sobald ein Haus seinen Restbedarf deckt, teilen sich die übrigen Häuser den frei werdenden Anteil.
-    for (const { consumption, demand, limit } of eligible) {
-      if (remaining / weight <= limit) {
-        break;
-      }
-      remaining -= demand;
-      weight -= consumption;
-    }
-    const share = weight > 0 ? remaining / weight : 0;
-    return {
-      purchases: houses.map(({ consumption, demand }) => Math.min(demand, consumption * share)),
-      allocation: { remaining, weight, share },
-    };
+  function savingsAt(house, priceRp, { gridRp, feedInRp, feeChf }) {
+    return (house.sold * (priceRp - feedInRp) + house.bought * (gridRp - priceRp)) / 100 - feeChf;
   }
 
-  function savingsAt(house, priceRp, gridRp, feedInRp) {
-    return (house.sold * (priceRp - feedInRp) + house.bought * (gridRp - priceRp)) / 100 - FEE_CHF;
-  }
-
-  function smallestBenefitAt(houses, priceRp, gridRp, feedInRp) {
-    return houses.map((house) => ({ number: house.number, benefit: savingsAt(house, priceRp, gridRp, feedInRp) }))
+  function smallestBenefitAt(houses, priceRp, terms) {
+    return houses.map((house) => ({ number: house.number, benefit: savingsAt(house, priceRp, terms) }))
       .reduce((smallest, entry) => entry.benefit < smallest.benefit ? entry : smallest);
   }
 
-  function boundsFor(houses, gridRp, feedInRp) {
+  function boundsFor(houses, terms) {
     const minimum = { value: 0, numbers: [] };
-    const maximum = { value: gridRp, numbers: [] };
+    const maximum = { value: terms.gridRp, numbers: [] };
     const uncovered = [];
 
     for (const house of houses) {
       const slope = house.sold - house.bought;
-      const differenceAtZero = savingsAt(house, 0, gridRp, feedInRp);
+      const differenceAtZero = savingsAt(house, 0, terms);
       // Fast identische Kauf- und Verkaufsmengen können sich wegen der Gleitkommaarithmetik leicht unterscheiden.
       if (Math.abs(slope) <= Math.max(house.sold, house.bought) * Number.EPSILON * 8) {
         if (differenceAtZero < -1e-9) {
@@ -223,10 +172,11 @@ const settlementCalculator = (() => {
     };
   }
 
-  function annualCosts(house, priceRp, gridRp, feedInRp) {
+  function annualCosts(house, priceRp, terms) {
+    const { gridRp, feedInRp, feeChf } = terms;
     const without = ((house.consumption - house.own) * gridRp - (house.production - house.own) * feedInRp) / 100;
-    const withCommunity = (house.grid * gridRp + (house.bought - house.sold) * priceRp - house.fedIn * feedInRp) / 100 + FEE_CHF;
-    const benefit = savingsAt(house, priceRp, gridRp, feedInRp);
+    const withCommunity = (house.grid * gridRp + (house.bought - house.sold) * priceRp - house.fedIn * feedInRp) / 100 + feeChf;
+    const benefit = savingsAt(house, priceRp, terms);
     return { without, withCommunity, benefit: Math.abs(benefit) < 1e-9 ? 0 : benefit };
   }
 
@@ -242,11 +192,11 @@ const settlementCalculator = (() => {
     return fairPriceRp ?? Math.round((lowest + gridRp) * 5) / 10;
   }
 
-  function balancedPrice(houses, bounds, gridRp, feedInRp) {
+  function balancedPrice(houses, bounds, terms) {
     const first = Math.round(bounds.firstPrice * 100);
     const last = Math.round(bounds.lastPrice * 100);
     const lines = houses.map((house) => ({
-      atZero: savingsAt(house, 0, gridRp, feedInRp),
+      atZero: savingsAt(house, 0, terms),
       perStep: (house.sold - house.bought) / 10000,
     }));
     const minimumAt = (step) => Math.min(...lines.map(({ atZero, perStep }) => atZero + perStep * step));
@@ -277,19 +227,24 @@ const settlementCalculator = (() => {
     return low / 100;
   }
 
-  const gridPriceFor = ({ tariffYear, gridPriceRp }) =>
-    tariffYear === CUSTOM_TARIFF ? gridPriceRp : calculatePrices(tariffYear).gridRp;
+  // Auch der eigene Preis wird ohne MWST eingegeben, damit der Satz für alle Tarife gleich wirkt.
+  function gridPriceFor({ tariffYear, gridPriceRp, vatPercent }) {
+    const beforeVatRp = tariffYear === CUSTOM_TARIFF ? gridPriceRp : getTariffPrice(tariffYear);
+    return isAmount(beforeVatRp) && isAmount(vatPercent) ? addVat(beforeVatRp, vatPercent) : null;
+  }
 
-  function calculateSettlement({ houses, tariffYear, gridPriceRp = null, feedInRp, yieldKwhPerKwp, priceRp = null }) {
+  function calculateSettlement({ houses, tariffYear, gridPriceRp = null, vatPercent, feedInRp, yieldKwhPerKwp, priceRp = null }) {
     const activeHouses = houses.filter((house) => house.active !== false);
     const missing = activeHouses.filter((house) => Object.values(missingFor(house)).some(Boolean)).map(({ number }) => number);
-    const gridRp = gridPriceFor({ tariffYear, gridPriceRp });
-    const missingSettings = !isAmount(gridRp) || !isAmount(feedInRp) || !isAmount(yieldKwhPerKwp);
+    const gridRp = gridPriceFor({ tariffYear, gridPriceRp, vatPercent });
+    const feeChf = isAmount(vatPercent) ? calculateFee(vatPercent) : null;
+    const terms = { gridRp, feedInRp, feeChf };
+    const missingSettings = !isAmount(gridRp) || !isAmount(feeChf) || !isAmount(feedInRp) || !isAmount(yieldKwhPerKwp);
     if (!activeHouses.length) {
-      return { status: "no-participants", gridRp };
+      return { status: "no-participants", gridRp, feeChf };
     }
     if (missing.length || missingSettings) {
-      return { status: "incomplete", missing, missingSettings, gridRp, activeCount: activeHouses.length };
+      return { status: "incomplete", missing, missingSettings, gridRp, feeChf, activeCount: activeHouses.length };
     }
 
     const parties = activeHouses.map((house) => ({
@@ -308,13 +263,14 @@ const settlementCalculator = (() => {
       });
       const supply = data.reduce((total, flow) => total + flow.supply, 0);
       const demand = data.reduce((total, flow) => total + flow.demand, 0);
-      const shared = isCommunitySolarMonth(month) ? Math.min(supply, demand) : 0;
+      const shared = Math.min(supply, demand);
       const supplyShare = supply > 0 ? shared / supply : 0;
-      const { purchases, allocation } = allocatePurchases(data, shared, demand);
+      // Der Vertrag verteilt nach dem gleichzeitigen Verbrauch. Der Bedarf in den Solarstunden kommt dem am nächsten.
+      const demandShare = demand > 0 ? shared / demand : 0;
 
       return data.reduce((total, { consumption, daytime, production, own, supply, demand }, index) => {
         const sold = supply * supplyShare;
-        const bought = purchases[index];
+        const bought = demand * demandShare;
         const flow = {
           consumption, daytime, production, own, supply, demand, bought, sold,
           grid: consumption - own - bought, fedIn: supply - sold,
@@ -322,12 +278,12 @@ const settlementCalculator = (() => {
         parties[index].months.push(flow);
         addFlows(parties[index].annual, flow);
         return addFlows(total, flow);
-      }, { name, allocation, ...newTotals() });
+      }, { name, ...newTotals() });
     });
 
     const annual = months.reduce(addFlows, newTotals());
     const totals = parties.map(({ number, hasPv, annual, months }) => ({ number, hasPv, months, ...annual }));
-    const bounds = annual.sold > 0 ? boundsFor(totals, gridRp, feedInRp) : null;
+    const bounds = annual.sold > 0 ? boundsFor(totals, terms) : null;
     let status = "feasible";
     if (!bounds) {
       status = "no-trade";
@@ -336,19 +292,19 @@ const settlementCalculator = (() => {
     } else if (bounds.firstPrice > bounds.lastPrice) {
       status = bounds.minimum.value > bounds.maximum.value ? "conflict" : "precision";
     }
-    const fairPriceRp = status === "feasible" ? balancedPrice(totals, bounds, gridRp, feedInRp) : null;
+    const fairPriceRp = status === "feasible" ? balancedPrice(totals, bounds, terms) : null;
     const chosenPriceRp = choosePrice(priceRp, fairPriceRp, gridRp, feedInRp);
-    const results = totals.map((house) => ({ ...house, ...annualCosts(house, chosenPriceRp, gridRp, feedInRp) }));
+    const results = totals.map((house) => ({ ...house, ...annualCosts(house, chosenPriceRp, terms) }));
 
     return {
-      status, gridRp, feedInRp, fairPriceRp, chosenPriceRp, bounds, months, annual,
+      status, ...terms, fairPriceRp, chosenPriceRp, bounds, months, annual,
       houses: results,
       positiveCount: results.filter(({ benefit }) => isWorthwhile(benefit)).length,
       totalBenefit: results.reduce((total, { benefit }) => total + benefit, 0),
     };
   }
 
-  return { HOUSE_NUMBERS, FEE_CHF, CUSTOM_TARIFF, gridPriceFor, initialState, emptyState, readState, isAmount, isWorthwhile, isHeatPumpTooHigh, missingFor, smallestBenefitAt, calculateSettlement };
+  return { HOUSE_NUMBERS, CUSTOM_TARIFF, initialState, emptyState, readState, isAmount, isWorthwhile, isHeatPumpTooHigh, missingFor, smallestBenefitAt, calculateSettlement };
 })();
 
 if (typeof module !== "undefined") {

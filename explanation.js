@@ -1,9 +1,9 @@
 "use strict";
 
 const calculationExplanation = (() => {
-  const { TARIFFS, VAT_RATE, DAY_SHARES, PRODUCTION_SHARES, HEAT_PUMP_SHARES, MONTH_NAMES, calculatePrices, isCommunitySolarMonth } =
+  const { TARIFFS, MONTHLY_FEE, DAY_SHARES, PRODUCTION_SHARES, HEAT_PUMP_SHARES, MONTH_NAMES, getTariffPrice } =
     typeof module === "undefined" ? solarCalculator : require("./calculator.js");
-  const { FEE_CHF, CUSTOM_TARIFF, smallestBenefitAt } =
+  const { CUSTOM_TARIFF, smallestBenefitAt } =
     typeof module === "undefined" ? settlementCalculator : require("./settlement-calculator.js");
 
   const formatter = (minimumFractionDigits, maximumFractionDigits) => {
@@ -26,14 +26,15 @@ const calculationExplanation = (() => {
 
   const FORMULAS = {
     grid: "Netzstrompreis = (Energie + Netznutzung + lokale Abgaben + Swissgrid + Bundesabgaben) × (1 + MWST)",
+    fee: "Gebühr = Monatsgebühr × 12 × (1 + MWST)",
     consumption: "Ohne Wärmepumpe:  Monatsverbrauch = Jahresverbrauch ÷ 12\nMit Wärmepumpe:   Monatsverbrauch = (Jahresverbrauch − Wärmepumpe) ÷ 12 + Wärmepumpe × Monatsanteil",
     daytime: "Solarstundenverbrauch = Monatsverbrauch × Tagesanteil",
     production: "Monatsproduktion = Anlagengrösse × Solarertrag pro Jahr × Monatsanteil",
     own: "Eigenverbrauch = kleinerer Wert von (Monatsproduktion, Solarstundenverbrauch)",
     balance: "Überschuss = Monatsproduktion − Eigenverbrauch\nRestbedarf = Solarstundenverbrauch − Eigenverbrauch",
-    shared: "Februar bis Oktober:  Geteilter Strom = kleinerer Wert von (Überschuss aller Häuser, Restbedarf aller Häuser)\nNovember bis Januar:  Geteilter Strom = 0",
+    shared: "Geteilter Strom = kleinerer Wert von (Überschuss aller Häuser, Restbedarf aller Häuser)",
     sold: "Verkaufsanteil = Geteilter Strom ÷ Überschuss aller Häuser\nVerkauft = Überschuss des Hauses × Verkaufsanteil",
-    bought: "Strom reicht für alle:  Gekauft = Restbedarf\nStrom ist knapp:        Zuteilung = noch verfügbarer Strom ÷ Monatsverbrauch der Häuser mit offenem Bedarf\n                        Gekauft = kleinerer Wert von (Restbedarf, Monatsverbrauch × Zuteilung)",
+    bought: "Kaufanteil = Geteilter Strom ÷ Restbedarf aller Häuser\nGekauft = Restbedarf des Hauses × Kaufanteil",
     rest: "Netzstrom = Monatsverbrauch − Eigenverbrauch − Gekauft\nEingespeist = Überschuss − Verkauft",
     year: "Jahreswert = Januar + Februar + … + Dezember",
     without: "Kosten ohne = [(Verbrauch − Eigenverbrauch) × Netzstrompreis\n               − (Produktion − Eigenverbrauch) × Einspeisevergütung] ÷ 100",
@@ -45,8 +46,8 @@ const calculationExplanation = (() => {
   };
 
   const CUSTOM_GRID = {
-    formula: "Netzstrompreis = eigene Eingabe",
-    text: "Der Preis für Strom aus dem Netz ist selber eingegeben. Er muss alle Abgaben und die Mehrwertsteuer enthalten, sonst fällt der Vorteil zu klein aus.",
+    formula: "Netzstrompreis = eigene Eingabe × (1 + MWST)",
+    text: "Der Preis für Strom aus dem Netz ist selber eingegeben. Er muss alle Abgaben enthalten, sonst fällt der Vorteil zu klein aus. Dazu kommt die Mehrwertsteuer.",
   };
 
   // Ein Schritt kann mehrere Formeln enthalten, wenn erst sie zusammen das angezeigte Ergebnis liefern.
@@ -56,6 +57,9 @@ const calculationExplanation = (() => {
       steps: [{
         key: "grid", title: "Netzstrompreis", parts: ["grid"],
         text: "Der Preis für Strom aus dem Netz besteht aus mehreren Teilen. Dazu kommt die Mehrwertsteuer.",
+      }, {
+        key: "fee", title: "Gebühr pro Haus", parts: ["fee"],
+        text: "Thurplus misst und verrechnet den geteilten Strom. Das kostet jedes Haus eine feste Gebühr pro Monat. Dazu kommt die Mehrwertsteuer.",
       }],
     },
     {
@@ -71,10 +75,10 @@ const calculationExplanation = (() => {
         text: "Das Haus braucht zuerst seinen eigenen Solarstrom. Es kann höchstens so viel nutzen, wie es produziert, und höchstens so viel, wie es in den Solarstunden braucht. Der kleinere Wert zählt.\nProduziert das Haus mehr, entsteht ein Überschuss. Ist sein Bedarf in den Solarstunden noch nicht gedeckt, bleibt ein Restbedarf.",
       }, {
         key: "shared", title: "Geteilter Strom in der Siedlung", parts: ["shared"],
-        text: "Nun werden alle Häuser zusammen betrachtet. Geteilt werden kann nur, was vorhanden ist und auch gebraucht wird. Von November bis Januar rechnet das Modell vorsichtig mit null.",
+        text: "Nun werden alle Häuser zusammen betrachtet. Geteilt werden kann nur, was vorhanden ist und auch gebraucht wird. Im Winter bleibt wenig übrig, weil die Häuser ihren Solarstrom dann meist selber brauchen.",
       }, {
         key: "trade", title: "Verkauf und Kauf unter Nachbarn", parts: ["sold", "bought"],
-        text: "Alle Häuser mit Überschuss verkaufen denselben Prozentsatz davon. Wer mehr in die Gemeinschaft liefert, verkauft also entsprechend mehr.\nReicht der geteilte Strom für alle, erhält jedes Haus seinen ganzen Restbedarf. Reicht er nicht, wird er nach dem Monatsverbrauch aufgeteilt. Kein Haus erhält mehr, als es braucht. Was dabei frei wird, geht an die Häuser mit offenem Bedarf.",
+        text: "Alle Häuser mit Überschuss verkaufen denselben Prozentsatz davon. Wer mehr in die Gemeinschaft liefert, verkauft also entsprechend mehr.\nAlle Häuser mit Restbedarf erhalten denselben Prozentsatz davon. Wer in den Solarstunden mehr braucht, bekommt also entsprechend mehr. Reicht der geteilte Strom für alle, sind es 100 %.",
       }, {
         key: "rest", title: "Netzstrom und Einspeisung", parts: ["rest"],
         text: "Was weder die eigene Anlage noch die Nachbarn decken, kommt aus dem Netz. Überschuss, den kein Nachbar braucht, wird eingespeist.",
@@ -102,13 +106,16 @@ const calculationExplanation = (() => {
     },
   ];
 
-  function gridLines(tariffYear) {
-    const parts = Object.values(TARIFFS[tariffYear].components);
-    const { beforeVatRp, gridRp } = calculatePrices(tariffYear);
-    return [
-      `Summe = ${parts.map(rp).join(" + ")} = ${rp(beforeVatRp)} Rp./kWh`,
-      `Netzstrompreis = ${rp(beforeVatRp)} × (1 + ${factor(VAT_RATE)}) = ${rp(gridRp)} Rp./kWh`,
-    ];
+  const vatFactor = (vatPercent) => `(1 + ${factor(vatPercent / 100)})`;
+
+  function gridLines({ tariffYear, gridPriceRp, vatPercent }, gridRp) {
+    const custom = tariffYear === CUSTOM_TARIFF;
+    const beforeVatRp = custom ? gridPriceRp : getTariffPrice(tariffYear);
+    const total = `Netzstrompreis = ${rp(beforeVatRp)} × ${vatFactor(vatPercent)} = ${rp(gridRp)} Rp./kWh`;
+    if (custom) {
+      return [total];
+    }
+    return [`Summe = ${Object.values(TARIFFS[tariffYear].components).map(rp).join(" + ")} = ${rp(beforeVatRp)} Rp./kWh`, total];
   }
 
   function monthLines(state, result, number, month) {
@@ -123,25 +130,8 @@ const calculationExplanation = (() => {
 
     const heatPump = input.heatPumpKwh * HEAT_PUMP_SHARES[month] / 100;
     const household = (input.consumptionKwh - input.heatPumpKwh) / 12;
-    let bought;
-    if (all.bought === 0) {
-      bought = ["In diesem Monat wird kein Strom geteilt.", "Gekauft = 0 kWh"];
-    } else if (!all.allocation) {
-      bought = ["Der geteilte Strom reicht für alle.", `Gekauft = Restbedarf = ${kwh(flow.bought)} kWh`];
-    } else {
-      const { remaining, weight, share } = all.allocation;
-      const covered = all.bought - remaining;
-      bought = ["Der geteilte Strom ist knapp."];
-      if (covered > 1e-9) {
-        bought.push(`Noch verfügbar = ${kwh(all.bought)} − ${kwh(covered)} für voll gedeckte Häuser = ${kwh(remaining)} kWh`);
-      }
-      bought.push(
-        `Zuteilung = ${kwh(remaining)} ÷ ${kwh(weight)} = ${factor(share)}`,
-        `Gekauft = kleinerer Wert von (${kwh(flow.demand)}, ${kwh(flow.consumption)} × ${factor(share)} = ${kwh(flow.consumption * share)}) = ${kwh(flow.bought)} kWh`,
-      );
-    }
-
-    const sharedPercent = all.supply > 0 ? all.sold / all.supply : 0;
+    const soldShare = all.supply > 0 ? all.sold / all.supply : 0;
+    const boughtShare = all.demand > 0 ? all.bought / all.demand : 0;
     return {
       consumption: input.hasHeatPump ? [
         `Haushalt = (${kwh(input.consumptionKwh)} − ${kwh(input.heatPumpKwh)}) ÷ 12 = ${kwh(household)} kWh`,
@@ -160,15 +150,16 @@ const calculationExplanation = (() => {
       shared: [
         `Überschuss aller Häuser = ${contributions("supply")} kWh`,
         `Restbedarf aller Häuser = ${contributions("demand")} kWh`,
-        isCommunitySolarMonth(month)
-          ? `Geteilter Strom = kleinerer Wert von (${kwh(all.supply)}, ${kwh(all.demand)}) = ${kwh(all.sold)} kWh`
-          : `Geteilter Strom im ${MONTH_NAMES[month]} = 0 kWh`,
+        `Geteilter Strom = kleinerer Wert von (${kwh(all.supply)}, ${kwh(all.demand)}) = ${kwh(all.sold)} kWh`,
       ],
       sold: flow.supply > 0 ? [
-        `Verkaufsanteil = ${kwh(all.sold)} ÷ ${kwh(all.supply)} = ${percent(sharedPercent)}`,
-        `Verkauft = ${kwh(flow.supply)} × ${percent(sharedPercent)} = ${kwh(flow.sold)} kWh`,
+        `Verkaufsanteil = ${kwh(all.sold)} ÷ ${kwh(all.supply)} = ${percent(soldShare)}`,
+        `Verkauft = ${kwh(flow.supply)} × ${percent(soldShare)} = ${kwh(flow.sold)} kWh`,
       ] : ["Dieses Haus hat keinen Überschuss.", "Verkauft = 0 kWh"],
-      bought,
+      bought: flow.demand > 0 ? [
+        `Kaufanteil = ${kwh(all.bought)} ÷ ${kwh(all.demand)} = ${percent(boughtShare)}`,
+        `Gekauft = ${kwh(flow.demand)} × ${percent(boughtShare)} = ${kwh(flow.bought)} kWh`,
+      ] : ["Dieses Haus hat keinen Restbedarf.", "Gekauft = 0 kWh"],
       rest: [
         `Netzstrom = ${kwh(flow.consumption)} − ${kwh(flow.own)} − ${kwh(flow.bought)} = ${kwh(flow.grid)} kWh`,
         `Eingespeist = ${kwh(flow.supply)} − ${kwh(flow.sold)} = ${kwh(flow.fedIn)} kWh`,
@@ -178,20 +169,20 @@ const calculationExplanation = (() => {
 
   function yearLines(result, number) {
     const house = result.houses.find((entry) => entry.number === number);
-    const { gridRp, feedInRp, chosenPriceRp: price } = result;
+    const { gridRp, feedInRp, feeChf, chosenPriceRp: price } = result;
     return {
       without: [
         `Kosten ohne = [(${kwh(house.consumption)} − ${kwh(house.own)}) × ${rp(gridRp)} − (${kwh(house.production)} − ${kwh(house.own)}) × ${rp(feedInRp)}] ÷ 100`,
         `            = CHF ${chf(house.without)}`,
       ],
       with: [
-        `Kosten mit = [${kwh(house.grid)} × ${rp(gridRp)} + ${kwh(house.bought)} × ${rp(price)} − ${kwh(house.sold)} × ${rp(price)} − ${kwh(house.fedIn)} × ${rp(feedInRp)}] ÷ 100 + ${chf(FEE_CHF)}`,
+        `Kosten mit = [${kwh(house.grid)} × ${rp(gridRp)} + ${kwh(house.bought)} × ${rp(price)} − ${kwh(house.sold)} × ${rp(price)} − ${kwh(house.fedIn)} × ${rp(feedInRp)}] ÷ 100 + ${chf(feeChf)}`,
         `           = CHF ${chf(house.withCommunity)}`,
       ],
       benefit: [
         `Vorteil = ${chf(house.without)} − ${house.withCommunity < 0 ? `(${chf(house.withCommunity)})` : chf(house.withCommunity)} = CHF ${chf(house.benefit)}`,
         "",
-        `Kontrolle: [${kwh(house.sold)} × (${rp(price)} − ${rp(feedInRp)}) + ${kwh(house.bought)} × (${rp(gridRp)} − ${rp(price)})] ÷ 100 − ${chf(FEE_CHF)} = CHF ${chf(house.benefit)}`,
+        `Kontrolle: [${kwh(house.sold)} × (${rp(price)} − ${rp(feedInRp)}) + ${kwh(house.bought)} × (${rp(gridRp)} − ${rp(price)})] ÷ 100 − ${chf(feeChf)} = CHF ${chf(house.benefit)}`,
       ],
     };
   }
@@ -201,7 +192,7 @@ const calculationExplanation = (() => {
       return `${label} = ${fallback}`;
     }
     const house = result.houses.find(({ number }) => number === limit.numbers[0]);
-    const fee = `${chf(FEE_CHF)} × 100`;
+    const fee = `${chf(result.feeChf)} × 100`;
     let calculation;
     if (house.bought === 0) {
       calculation = `${rp(result.feedInRp)} + ${fee} ÷ ${kwh(house.sold)}`;
@@ -214,7 +205,7 @@ const calculationExplanation = (() => {
   }
 
   function settlementLines(result) {
-    const { bounds, status, fairPriceRp, gridRp, feedInRp, houses, annual, totalBenefit } = result;
+    const { bounds, status, fairPriceRp, gridRp, feedInRp, feeChf, houses, annual, totalBenefit } = result;
     let range = ["Es wird kein Strom geteilt. Deshalb gibt es keinen Preisbereich."];
     if (bounds) {
       range = [
@@ -238,7 +229,7 @@ const calculationExplanation = (() => {
       fair = [-0.1, 0, 0.1].map((step) => fairPriceRp + step)
         .filter((price) => price >= bounds.firstPrice - 1e-9 && price <= bounds.lastPrice + 1e-9)
         .map((price) => {
-          const smallest = smallestBenefitAt(houses, price, gridRp, feedInRp);
+          const smallest = smallestBenefitAt(houses, price, result);
           return `Bei ${chf(price)} Rp.: kleinster Vorteil = CHF ${chf(smallest.benefit)} (Nr. ${smallest.number})`;
         });
       fair.push(`Fairer Preis = ${chf(fairPriceRp)} Rp./kWh`);
@@ -249,7 +240,7 @@ const calculationExplanation = (() => {
       total: [
         `Vorteil der Siedlung = ${sum(houses.map(({ benefit }) => benefit), chf)} = CHF ${chf(totalBenefit)}`,
         "",
-        `Kontrolle: ${kwh(annual.sold)} × (${rp(gridRp)} − ${rp(feedInRp)}) ÷ 100 − ${houses.length} × ${chf(FEE_CHF)} = CHF ${chf(totalBenefit)}`,
+        `Kontrolle: ${kwh(annual.sold)} × (${rp(gridRp)} − ${rp(feedInRp)}) ÷ 100 − ${houses.length} × ${chf(feeChf)} = CHF ${chf(totalBenefit)}`,
       ],
     };
   }
@@ -289,13 +280,15 @@ const calculationExplanation = (() => {
   function explain(state, result, number, month) {
     const ready = Boolean(result.houses);
     const custom = state.tariffYear === CUSTOM_TARIFF;
-    const customPrice = result.gridRp === null ? null : [`Netzstrompreis = ${rp(result.gridRp)} Rp./kWh`];
     const lines = {
-      grid: custom ? customPrice : gridLines(state.tariffYear),
+      grid: result.gridRp === null ? null : gridLines(state, result.gridRp),
+      fee: result.feeChf === null ? null
+        : [`Gebühr = ${chf(MONTHLY_FEE)} × 12 × ${vatFactor(state.vatPercent)} = CHF ${chf(result.feeChf)}`],
       ...(ready && { ...monthLines(state, result, number, month), ...yearLines(result, number), ...settlementLines(result) }),
     };
     const results = {
       grid: result.gridRp === null ? null : `${chf(result.gridRp)} Rp./kWh`,
+      fee: result.feeChf === null ? null : `CHF ${chf(result.feeChf)}`,
       ...(ready && stepResults(result, number, month)),
     };
     const scopes = { month: `Dohlenweg ${number}, ${MONTH_NAMES[month]}`, house: `Dohlenweg ${number}` };
