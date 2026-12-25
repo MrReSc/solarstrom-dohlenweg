@@ -223,10 +223,10 @@ function outcomeFor(house) {
   return isWorthwhile(result.benefit) ? "gain" : "loss";
 }
 
-// Von Hand gewählte Preise liegen auf Zehntelrappen. Grenzen ausserhalb dieses Rasters wären nicht erreichbar.
+// Der Regler hat dasselbe Raster von 0.01 Rp. wie der faire Preis. Grenzen ausserhalb dieses Rasters wären nicht erreichbar.
 function sliderRange({ feedInRp, gridRp }) {
-  const first = Math.ceil(Math.min(feedInRp, gridRp) * 10 - 1e-9) / 10;
-  return { first, last: Math.max(first, Math.floor(gridRp * 10 + 1e-9) / 10) };
+  const first = Math.ceil(Math.min(feedInRp, gridRp) * 100 - 1e-9) / 100;
+  return { first, last: Math.max(first, Math.floor(gridRp * 100 + 1e-9) / 100) };
 }
 
 // Die Skala umfasst alle Werte des ganzen Reglerbereichs. So bleibt sie beim Schieben stehen und die Balken sind vergleichbar.
@@ -668,24 +668,9 @@ if (mapImage.complete && !mapImage.naturalWidth) {
   showMapFallback();
 }
 
-function choosePriceTenths(tenths) {
-  const price = Math.round(tenths) / 10;
-  state.priceRp = Math.min(Number(priceSlider.max), Math.max(Number(priceSlider.min), price));
+priceSlider.addEventListener("input", () => {
+  state.priceRp = Number(priceSlider.value);
   update();
-}
-
-// Der faire Preis ist auf Hundertstelrappen genau. Ein festes Raster am Regler würde den Griff neben die Markierung setzen.
-// Deshalb wird erst die Eingabe gerundet.
-priceSlider.addEventListener("input", () => choosePriceTenths(Number(priceSlider.value) * 10));
-priceSlider.addEventListener("keydown", (event) => {
-  const direction = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
-  if (!direction || event.altKey || event.ctrlKey || event.metaKey) {
-    return;
-  }
-  // Ohne festes Raster bestimmt der Browser die Schrittweite der Pfeiltasten. Sie soll einen Zehntelrappen betragen.
-  event.preventDefault();
-  const tenths = Math.round(Number(priceSlider.value) * 1000) / 100;
-  choosePriceTenths(direction > 0 ? Math.floor(tenths) + 1 : Math.ceil(tenths) - 1);
 });
 byId("use-fair-price").addEventListener("click", () => {
   state.priceRp = null;
