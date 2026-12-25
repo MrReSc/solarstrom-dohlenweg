@@ -260,15 +260,45 @@ table {
 /* Die Beschriftung bleibt am Rand innerhalb des Reglers, der Strich zeigt immer genau auf den Preis. */
 .fair-label {
   --middle: 72px;
+  --icon: 22px;
   position: absolute;
   top: 0;
-  left: clamp(var(--middle), var(--thumb) / 2 + var(--fair) * (100% - var(--thumb)), 100% - var(--middle));
+  left: clamp(var(--middle), var(--thumb) / 2 + var(--fair) * (100% - var(--thumb)), 100% - var(--middle) - var(--icon));
   transform: translateX(-50%);
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: none;
+  cursor: pointer;
   font-size: var(--text-s);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
   white-space: nowrap;
+}
+
+.fair-label:disabled {
+  cursor: default;
+}
+
+/* Die Beschriftung ist niedriger als eine Fingerkuppe. Die Fläche wächst nach oben, darunter liegt der Regler. */
+.fair-label:not(:disabled)::after {
+  position: absolute;
+  inset: -24px calc(-8px - var(--icon)) -2px -8px;
+  content: "";
+}
+
+/* Das Symbol zählt nicht zur Breite der Beschriftung, damit sie beim Ein- und Ausblenden über dem Strich stehen bleibt. */
+.reset-icon {
+  position: absolute;
+  top: 1px;
+  left: calc(100% + 6px);
+  width: 16px;
+  height: 16px;
+}
+
+.fair-label:disabled .reset-icon {
+  display: none;
 }
 
 .fair-tick {
@@ -284,7 +314,6 @@ table {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  min-height: 48px;
   font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
@@ -296,12 +325,6 @@ table {
 
 .price-ends > span:last-child {
   text-align: right;
-}
-
-/* Die Höhe der Zeile bleibt auch ohne Knopf reserviert, damit die Seite beim Schieben nicht springt. */
-.price-ends .band-button {
-  margin-top: 4px;
-  padding-inline: 14px;
 }
 
 .price-note {
@@ -1318,17 +1341,42 @@ select {
 }
 
 @media (max-width: 1180px) {
-  .price {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .price-band {
+    padding-block: 14px 10px;
   }
 
-  .price-middle {
-    grid-row: 2;
-    grid-column: 1 / -1;
+  .price {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 clamp(24px, 3.5vw, 36px);
+    min-height: 0;
+    margin-top: 10px;
+  }
+
+  .price h2,
+  .price-breakdown dt {
+    font-size: var(--text-s);
+  }
+
+  .price-amount {
+    gap: 6px;
+    font-size: 3rem;
+  }
+
+  .currency {
+    font-size: var(--text-s);
+  }
+
+  .price-breakdown {
+    gap: 6px;
+  }
+
+  .price-breakdown dd {
+    font-size: var(--text-m);
   }
 
   .settlement-overview {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    padding-top: 20px;
   }
 
   /* Unter den beiden Spalten liegt das Diagramm über die ganze Breite, die Linie wechselt deshalb nach oben. */
@@ -1345,37 +1393,52 @@ select {
   }
 }
 
+/* Karte, Haus und Diagramm liegen hier nicht mehr nebeneinander. Das Band bleibt deshalb stehen, damit die Wirkung des
+   Preises überall neben dem Regler sichtbar ist. Nur der Titel scrollt weg. Im Querformat des Handys fehlt die Höhe dafür. */
+@media (max-width: 1180px) and (min-height: 500px) {
+  html {
+    scroll-padding-top: 140px;
+  }
+
+  .price-band {
+    position: sticky;
+    top: -42px;
+    z-index: 2;
+  }
+}
+
+/* Neben Preis und Regler reicht der Platz nur für eine Angabe. Der Vorteil der Gemeinschaft hängt nicht vom
+   Solarstrompreis ab und muss beim Schieben nicht sichtbar sein. */
+@media (max-width: 940px) {
+  .price-breakdown > div + div {
+    display: none;
+  }
+}
+
 @media (max-width: 740px) {
+  html {
+    scroll-padding-top: 200px;
+  }
+
   .shell {
     width: calc(100% - 40px);
   }
 
-  .price-band {
-    padding-block: 16px 20px;
-  }
-
   .price {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    min-height: 0;
-    margin-top: 14px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 6px 16px;
+    margin-top: 8px;
   }
 
   .price-middle {
-    grid-row: auto;
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
 
   .price-amount {
-    font-size: 4.2rem;
-  }
-
-  /* Hier ist der Knopf zweizeilig und braucht mehr reservierte Höhe. */
-  .price-ends {
-    min-height: 54px;
-  }
-
-  .price-ends .band-button {
-    line-height: 1.2;
+    margin-top: 0;
+    font-size: 2.6rem;
   }
 
   /* Die erste Spalte bleibt beim seitlichen Schieben stehen, sonst fehlt den Zahlen ihr Haus oder Monat. */
@@ -1396,18 +1459,17 @@ select {
   }
 
   .price-breakdown {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-  }
-
-  .price-breakdown dd {
-    font-size: var(--text-l);
+    text-align: right;
   }
 
   .settlement-overview {
     grid-template-columns: minmax(0, 1fr);
-    padding-block: 20px 32px;
+    gap: 28px;
+    padding-block: 10px 32px;
+  }
+
+  .section-heading {
+    margin-bottom: 4px;
   }
 
   /* Untereinander trennt die Reihenfolge die Abschnitte bereits, eine Linie quer darüber genügt. */
@@ -1417,8 +1479,18 @@ select {
     border-left: 0;
   }
 
+  /* Zweispaltig passt das ganze Diagramm unter das stehende Band. */
   .benefit-rows {
-    columns: auto;
+    column-gap: 28px;
+  }
+
+  .benefit-row {
+    grid-template-columns: 2ch minmax(0, 1fr) 2.9rem;
+    gap: 6px;
+  }
+
+  .benefit-value {
+    font-size: var(--text-s);
   }
 
   /* Auf schmalen Geräten brauchen Ergebnis und Rechnungen die ganze Breite. */
@@ -1439,20 +1511,6 @@ select {
 
   .step-body {
     padding-left: 0;
-  }
-}
-
-/* Zwischen den Preisen bleibt hier zu wenig Platz für den Knopf, er steht deshalb auf einer eigenen Zeile. */
-@media (max-width: 350px) {
-  .price-ends {
-    flex-wrap: wrap;
-    align-content: start;
-    min-height: 100px;
-  }
-
-  .price-ends .band-button {
-    order: 1;
-    width: 100%;
   }
 }
 

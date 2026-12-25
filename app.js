@@ -385,7 +385,7 @@ function renderSlider(result) {
     byId("fair-price").textContent = formatPrice(fair);
     place("--fair", fair);
   }
-  byId("use-fair-price").hidden = fair === null || state.priceRp === null;
+  byId("use-fair-price").disabled = result.chosenPriceRp === fair;
 }
 
 function renderPrice(result) {
@@ -397,7 +397,6 @@ function renderPrice(result) {
   byId("price-note").hidden = !context;
   byId("price-values").hidden = !hasResult;
   byId("price-amount").hidden = !hasResult;
-  byId("use-fair-price").hidden = true;
   byId("price-breakdown").hidden = !hasResult;
   byId("next-incomplete").hidden = !result.missing?.length;
   let announcement = `${headline} ${context}`.trim();
@@ -676,7 +675,7 @@ priceSlider.addEventListener("input", () => {
 byId("use-fair-price").addEventListener("click", () => {
   state.priceRp = null;
   update();
-  // Der Knopf verschwindet nach dem Klick. Ohne neuen Fokus ginge die Position für die Tastatur verloren.
+  // Der Knopf ist nach dem Klick gesperrt. Ohne neuen Fokus ginge die Position für die Tastatur verloren.
   priceSlider.focus();
 });
 byId("next-incomplete").addEventListener("click", () => nextHouse(calculation.missing));

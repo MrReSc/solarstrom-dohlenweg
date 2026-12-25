@@ -21,6 +21,9 @@
       <symbol id="pv-icon" viewBox="0 0 24 24">
         <path d="M13.5 1.5 4 13.8h6.6L9 22.5 19.5 9.6h-7z" fill="currentColor"/>
       </symbol>
+      <symbol id="reset-icon" viewBox="0 0 24 24">
+        <path d="M4 4.5V10h5.5M4.6 10A8 8 0 1 1 4 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
       <symbol id="heat-pump-icon" viewBox="0 0 24 24">
         <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="2" y="4" width="20" height="15" rx="2"/>
@@ -45,12 +48,14 @@
               <p id="price-headline" class="price-headline" hidden></p>
               <div id="price-values" hidden>
                 <div class="price-control" id="price-control">
-                  <div id="fair-marker" aria-hidden="true"><span class="fair-label">Fair <span id="fair-price"></span></span><span class="fair-tick"></span></div>
+                  <div id="fair-marker">
+                    <button id="use-fair-price" class="fair-label" type="button">Fair <span id="fair-price"></span><span class="sr-only"> einstellen</span><svg class="reset-icon" aria-hidden="true"><use href="#reset-icon"/></svg></button>
+                    <span class="fair-tick" aria-hidden="true"></span>
+                  </div>
                   <input type="range" id="price-slider" step="0.01" aria-labelledby="price-title">
                 </div>
                 <div class="price-ends">
                   <span><strong id="price-feed-in"></strong><br>Einspeisung</span>
-                  <button id="use-fair-price" class="band-button" type="button" hidden>Fairen Preis verwenden</button>
                   <span><strong id="price-grid"></strong><br>Netzstrom</span>
                 </div>
               </div>
