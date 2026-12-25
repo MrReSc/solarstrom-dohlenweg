@@ -28,6 +28,8 @@
   --text-l: 1.15rem;
   --text-xl: 1.35rem;
   --text-2xl: 1.9rem;
+  /* Höhe des stehenden Preisbands samt etwas Luft. Ohne sie läge ein angesprungenes Feld unter dem Band. */
+  --band-space: 210px;
   font-family: Inter, system-ui, "Segoe UI", sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -1343,7 +1345,25 @@ select {
   }
 }
 
+/* Das Band bleibt stehen, damit die Wirkung des Preises überall neben dem Regler sichtbar ist, auch in den Tabellen.
+   Im Querformat des Handys und bei starker Vergrösserung fehlt die Höhe dafür. */
+@media (min-height: 500px) {
+  html {
+    scroll-padding-top: var(--band-space);
+  }
+
+  .price-band {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+}
+
 @media (max-width: 1180px) {
+  :root {
+    --band-space: 145px;
+  }
+
   .price-band {
     padding-block: 16px 14px;
   }
@@ -1395,20 +1415,6 @@ select {
   }
 }
 
-/* Karte, Haus und Diagramm liegen hier nicht mehr nebeneinander. Das Band bleibt deshalb stehen, damit die Wirkung des
-   Preises überall neben dem Regler sichtbar ist. Im Querformat des Handys fehlt die Höhe dafür. */
-@media (max-width: 1180px) and (min-height: 500px) {
-  html {
-    scroll-padding-top: 145px;
-  }
-
-  .price-band {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-  }
-}
-
 /* Neben Preis und Regler reicht der Platz nur für eine Angabe. Der Vorteil der Gemeinschaft hängt nicht vom
    Solarstrompreis ab und muss beim Schieben nicht sichtbar sein. */
 @media (max-width: 940px) {
@@ -1418,8 +1424,8 @@ select {
 }
 
 @media (max-width: 740px) {
-  html {
-    scroll-padding-top: 220px;
+  :root {
+    --band-space: 220px;
   }
 
   .shell {
