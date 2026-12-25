@@ -29,7 +29,7 @@
   --text-xl: 1.35rem;
   --text-2xl: 1.9rem;
   /* Höhe des stehenden Preisbands samt etwas Luft. Ohne sie läge ein angesprungenes Feld unter dem Band. */
-  --band-space: 210px;
+  --band-space: 178px;
   font-family: Inter, system-ui, "Segoe UI", sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -129,10 +129,10 @@ table {
 /* Die äusseren Spalten sind fest. Sonst würde der Regler unter dem Finger seine Breite ändern, wenn eine Zahl länger wird. */
 .price {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr) 210px;
+  grid-template-columns: 272px minmax(0, 1fr) 210px;
   align-items: center;
   gap: 24px clamp(32px, 5vw, 84px);
-  min-height: 148px;
+  min-height: 116px;
 }
 
 /* Ohne Ergebnis gibt es keinen Preis. Der Hinweis rückt deshalb an dessen Stelle unter den Titel. */
@@ -172,9 +172,9 @@ table {
 .price-amount {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
   margin-top: 4px;
-  font-size: 5.4rem;
+  font-size: 4rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
