@@ -512,7 +512,9 @@ h2 {
   fill: none;
   stroke: var(--ink);
   stroke-width: 7px;
-  stroke-linejoin: round;
+  /* Die Klickfläche schneidet die äussere Hälfte der Linie ab. Runde Ecken wären deshalb nur dort sichtbar, wo das Haus
+     einspringt, und sähen wie ein Zeichenfehler aus. */
+  stroke-linejoin: miter;
 }
 
 .map-house:is(:focus-visible, [aria-pressed="true"]) .map-house-outline {
