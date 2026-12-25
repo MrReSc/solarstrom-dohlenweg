@@ -71,22 +71,22 @@ const settlementCalculator = (() => {
 
   function readState(input) {
     if (input?.version !== VERSION) {
-      throw new Error("Die Dateiversion wird nicht unterstützt.");
+      throw new Error("Die Dateiversion passt nicht zu diesem Rechner.");
     }
     const { tariffYear, gridPriceRp, vatPercent, feedInRp, yieldKwhPerKwp, priceRp } = input;
     const knownTariff = typeof tariffYear === "string" && (Object.hasOwn(TARIFFS, tariffYear) || tariffYear === CUSTOM_TARIFF);
     if (!knownTariff || !isOptionalAmount(gridPriceRp) || gridPriceRp === 0 || !isOptionalAmount(vatPercent) || !isOptionalAmount(feedInRp)
       || !isOptionalAmount(yieldKwhPerKwp) || !isOptionalAmount(priceRp)) {
-      throw new Error("Tarif oder Rechenannahmen sind ungültig.");
+      throw new Error("Die Annahmen oder der Solarstrompreis sind ungültig.");
     }
     if (!Array.isArray(input.houses) || input.houses.length !== HOUSE_NUMBERS.length) {
-      throw new Error("Die Datei muss alle 17 Adressen enthalten.");
+      throw new Error("Die Datei muss alle 17 Häuser enthalten.");
     }
 
     const houses = new Map();
     for (const house of input.houses) {
       if (!HOUSE_NUMBERS.includes(house?.number) || houses.has(house.number)) {
-        throw new Error("Die Datei enthält eine unbekannte oder doppelte Adresse.");
+        throw new Error("Die Datei enthält ein unbekanntes oder doppeltes Haus.");
       }
       const { number, active, hasPv, capacityKwp, profile, consumptionKwh, hasHeatPump, heatPumpKwh } = house;
       if (typeof active !== "boolean" || typeof hasPv !== "boolean" || !isOptionalAmount(capacityKwp) || capacityKwp === 0

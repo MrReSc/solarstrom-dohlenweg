@@ -38,7 +38,7 @@
           <noscript><p>Aktiviere JavaScript, um den Rechner zu verwenden.</p></noscript>
           <section class="price" aria-labelledby="price-title">
             <div class="price-main">
-              <h2 id="price-title">Preis für Solarstrom</h2>
+              <h2 id="price-title">Solarstrompreis</h2>
               <p id="price-amount" class="price-amount" hidden><span id="price-number"></span> <span class="currency">Rp./kWh</span></p>
             </div>
             <div class="price-middle">
@@ -61,7 +61,7 @@
             </div>
             <dl id="price-breakdown" class="price-breakdown" hidden>
               <div><dt>Lohnt sich für</dt><dd id="price-positive-count"></dd></div>
-              <div><dt>Vorteil der Siedlung</dt><dd id="price-total"></dd></div>
+              <div><dt>Vorteil der Gemeinschaft</dt><dd id="price-total"></dd></div>
             </dl>
             <span id="price-status" class="sr-only" role="status" aria-atomic="true"></span>
           </section>
@@ -74,7 +74,7 @@
           <div class="section-heading">
             <h2 id="overview-title">Wähle ein Haus</h2>
           </div>
-          <div class="map-viewport" id="map-viewport" role="region" aria-label="Häuser im Lageplan">
+          <div class="map-viewport" id="map-viewport" role="region" aria-label="Häuser auf der Karte">
             <div class="site-map" id="site-map">
               <img class="site-map-image" id="site-map-image" src="lageplan.png"
                 width="891" height="994" alt="" draggable="false">
@@ -83,20 +83,20 @@
           <div class="map-legend">
             <span class="map-key" data-key="gain" hidden><span class="map-swatch" data-outcome="gain"></span> Lohnt sich</span>
             <span class="map-key" data-key="loss" hidden><span class="map-swatch" data-outcome="loss"></span> Lohnt sich nicht</span>
-            <span class="map-key" data-key="ready" hidden><span class="map-swatch" data-outcome="ready"></span> Erfasst</span>
+            <span class="map-key" data-key="ready" hidden><span class="map-swatch" data-outcome="ready"></span> Vollständig</span>
             <span class="map-key" data-key="missing" hidden><span class="map-swatch" data-outcome="missing"></span> Angaben fehlen</span>
-            <span class="map-key" data-key="inactive" hidden><span class="map-swatch" data-outcome="inactive"></span> Macht nicht mit</span>
+            <span class="map-key" data-key="inactive" hidden><span class="map-swatch" data-outcome="inactive"></span> Nimmt nicht teil</span>
             <span class="map-key" data-key="pv" hidden><svg width="17" height="17" aria-hidden="true"><use href="#solar-icon"/></svg> Solaranlage</span>
           </div>
           <p class="map-source">Quelle: Amtliche Vermessung Kanton Thurgau, © Amt für Geoinformation Kanton Thurgau, via <a href="https://map.geo.admin.ch">map.geo.admin.ch</a></p>
-          <p id="map-image-error" class="map-note" hidden>Die Karte konnte nicht geladen werden. Wähle das Haus im Diagramm.</p>
+          <p id="map-image-error" class="map-note" hidden>Die Karte konnte nicht geladen werden. Wähle das Haus unter «Vorteil pro Haus».</p>
         </section>
 
         <section class="house-editor" aria-labelledby="house-title">
           <div class="section-heading">
             <h2 id="house-title" tabindex="-1">Dohlenweg 4</h2>
           </div>
-          <label class="switch-row">Macht mit <input type="checkbox" role="switch" id="house-active"></label>
+          <label class="switch-row">Nimmt teil <input type="checkbox" role="switch" id="house-active"></label>
           <p class="house-result" id="house-result"><strong id="house-result-amount"></strong> <span id="house-result-label"></span></p>
 
           <div id="house-fields" role="group" aria-label="Stromangaben">
@@ -120,7 +120,7 @@
               <label class="switch-row">Wärmepumpe <input type="checkbox" role="switch" id="house-heat-pump"></label>
               <div id="heat-pump-fields">
                 <div class="field-row">
-                  <label for="house-heat-pump-kwh">Verbrauch</label>
+                  <label for="house-heat-pump-kwh">Verbrauch pro Jahr</label>
                   <div class="unit-field">
                     <input type="text" inputmode="decimal" id="house-heat-pump-kwh" autocomplete="off" aria-describedby="house-result">
                     <span>kWh</span>
@@ -164,13 +164,13 @@
               <label for="settlement-tariff">Stromtarif</label>
               <select id="settlement-tariff"></select>
               <div class="custom-price" id="custom-price" hidden>
-                <label for="settlement-custom-price">Netzstrompreis<span class="control-hint">inkl. Abgaben, exkl. MWST</span></label>
+                <label for="settlement-custom-price">Netzstrompreis<span class="control-hint">inkl. Netznutzung und Abgaben, exkl. MWST</span></label>
                 <div class="unit-field">
                   <input type="text" inputmode="decimal" id="settlement-custom-price" autocomplete="off">
                   <span>Rp./kWh</span>
                 </div>
               </div>
-              <label for="settlement-vat">Mehrwertsteuer</label>
+              <label for="settlement-vat">MWST</label>
               <div class="unit-field">
                 <input type="text" inputmode="decimal" id="settlement-vat" autocomplete="off">
                 <span>%</span>
@@ -187,7 +187,7 @@
               </div>
             </div>
             <dl class="tariff-breakdown">
-              <div><dt>Netzstrom inkl. MWST und Abgaben</dt><dd id="settlement-grid-price"></dd></div>
+              <div><dt>Netzstrompreis inkl. MWST</dt><dd id="settlement-grid-price"></dd></div>
               <div><dt>Gebühr pro Haus und Jahr inkl. MWST</dt><dd id="settlement-fee"></dd></div>
             </dl>
           </section>
@@ -205,14 +205,14 @@
               <p class="table-note icon-legend">
                 <span><svg class="equipment-icon" aria-hidden="true"><use href="#pv-icon"/></svg> Solaranlage</span>
                 <span><svg class="equipment-icon" aria-hidden="true"><use href="#heat-pump-icon"/></svg> Wärmepumpe</span>
-                <span>Negative Kosten sind ein Erlös.</span>
+                <span>«Ohne» und «mit» beziehen sich auf die Teilnahme. Negative Kosten sind ein Erlös.</span>
               </p>
             </section>
             <section class="monthly-section" aria-labelledby="monthly-title">
-              <h2 id="monthly-title">Siedlung pro Monat</h2>
+              <h2 id="monthly-title">Gemeinschaft pro Monat</h2>
               <div class="table-scroll" tabindex="0" role="region" aria-labelledby="monthly-title">
                 <table>
-                  <thead><tr><th scope="col">Monat</th><th scope="col">Verbrauch<br><span>kWh</span></th><th scope="col">Produktion<br><span>kWh</span></th><th scope="col">Eigenverbrauch<br><span>kWh</span></th><th scope="col">Gekauft<br><span>kWh</span></th><th scope="col">Netzstrom<br><span>kWh</span></th><th scope="col">Eingespeist<br><span>kWh</span></th></tr></thead>
+                  <thead><tr><th scope="col">Monat</th><th scope="col">Verbrauch<br><span>kWh</span></th><th scope="col">Produktion<br><span>kWh</span></th><th scope="col">Eigenverbrauch<br><span>kWh</span></th><th scope="col">Geteilt<br><span>kWh</span></th><th scope="col">Netzstrom<br><span>kWh</span></th><th scope="col">Eingespeist<br><span>kWh</span></th></tr></thead>
                   <tbody id="settlement-month-rows"></tbody>
                   <tfoot id="settlement-annual-row"></tfoot>
                 </table>
@@ -222,14 +222,14 @@
 
           <section class="monthly-section" aria-labelledby="steps-title">
             <h2 id="steps-title">Schritt für Schritt</h2>
-            <p>Grau steht die Formel, gelb die Rechnung mit deinen Angaben.</p>
+            <p>Grau ist die Formel, gelb die Rechnung mit deinen Angaben.</p>
             <div class="step-controls">
               <label>Haus <select id="step-house"></select></label>
               <label>Monat <select id="step-month"></select></label>
               <button id="toggle-steps" class="text-button" type="button">Alle öffnen</button>
             </div>
             <div id="steps"></div>
-            <p class="table-note">Die Zahlen sind gerundet. Gerechnet wird mit den genauen Werten.</p>
+            <p class="table-note">Angezeigt werden gerundete Zahlen. Gerechnet wird mit den genauen Werten.</p>
           </section>
         </div>
       </details>

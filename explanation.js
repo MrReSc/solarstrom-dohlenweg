@@ -42,16 +42,16 @@ const calculationExplanation = (() => {
     rest: "Netzstrom = Monatsverbrauch − Eigenverbrauch − Gekauft\nEingespeist = Überschuss − Verkauft",
     year: "Jahreswert = Januar + Februar + … + Dezember",
     without: "Kosten ohne = [(Verbrauch − Eigenverbrauch) × Netzstrompreis\n               − (Produktion − Eigenverbrauch) × Einspeisevergütung] ÷ 100",
-    with: "Kosten mit = [Netzstrom × Netzstrompreis + Gekauft × Solarpreis\n              − Verkauft × Solarpreis − Eingespeist × Einspeisevergütung] ÷ 100 + Gebühr",
-    benefit: "Vorteil = Kosten ohne − Kosten mit\n\nKontrolle: Vorteil = [Verkauft × (Solarpreis − Einspeisevergütung)\n                      + Gekauft × (Netzstrompreis − Solarpreis)] ÷ 100 − Gebühr",
-    range: "Mindestpreis Verkäufer = Einspeisevergütung + Gebühr × 100 ÷ Verkauft\nHöchstpreis Käufer     = Netzstrompreis − Gebühr × 100 ÷ Gekauft\n\nHaus mit Kauf und Verkauf:\nGrenzpreis = (Gebühr × 100 + Verkauft × Einspeisevergütung − Gekauft × Netzstrompreis) ÷ (Verkauft − Gekauft)",
+    with: "Kosten mit = [Netzstrom × Netzstrompreis + Gekauft × Solarstrompreis\n              − Verkauft × Solarstrompreis − Eingespeist × Einspeisevergütung] ÷ 100 + Gebühr",
+    benefit: "Vorteil = Kosten ohne − Kosten mit\n\nKontrolle: Vorteil = [Verkauft × (Solarstrompreis − Einspeisevergütung)\n                      + Gekauft × (Netzstrompreis − Solarstrompreis)] ÷ 100 − Gebühr",
+    range: "Mindestpreis Verkäufer = Einspeisevergütung + Gebühr × 100 ÷ Verkauft\nHöchstpreis Käufer     = Netzstrompreis − Gebühr × 100 ÷ Gekauft\n\nHaus mit Kauf und Verkauf:\nPreisgrenze = (Gebühr × 100 + Verkauft × Einspeisevergütung − Gekauft × Netzstrompreis) ÷ (Verkauft − Gekauft)",
     fair: "Fairer Preis = Preis, bei dem der kleinste Vorteil aller Häuser am grössten ist",
-    total: "Vorteil der Siedlung = Summe der Vorteile aller Häuser\n\nKontrolle: Geteilter Strom im Jahr × (Netzstrompreis − Einspeisevergütung) ÷ 100 − Anzahl Häuser × Gebühr",
+    total: "Vorteil der Gemeinschaft = Summe der Vorteile aller Häuser\n\nKontrolle: Geteilter Strom im Jahr × (Netzstrompreis − Einspeisevergütung) ÷ 100 − Anzahl Häuser × Gebühr",
   };
 
   const CUSTOM_GRID = {
     formula: "Netzstrompreis = eigene Eingabe × (1 + MWST)",
-    text: "Der Preis für Strom aus dem Netz ist selber eingegeben. Er muss alle Abgaben enthalten, sonst fällt der Vorteil zu klein aus. Dazu kommt die Mehrwertsteuer.",
+    text: "Der Netzstrompreis ist selber eingegeben. Er muss Netznutzung und Abgaben enthalten, sonst fällt der Vorteil zu klein aus. Dazu kommt die MWST.",
   };
 
   // Ein Schritt kann mehrere Formeln enthalten, wenn erst sie zusammen das angezeigte Ergebnis liefern.
@@ -60,29 +60,29 @@ const calculationExplanation = (() => {
       title: "Grundlage",
       steps: [{
         key: "grid", title: "Netzstrompreis", parts: ["grid"],
-        text: "Der Preis für Strom aus dem Netz besteht aus mehreren Teilen. Dazu kommt die Mehrwertsteuer.",
+        text: "Der Preis für Strom aus dem Netz besteht aus mehreren Teilen. Dazu kommt die MWST.",
       }, {
         key: "fee", title: "Gebühr pro Haus", parts: ["fee"],
-        text: "Thurplus misst und verrechnet den geteilten Strom. Das kostet jedes Haus eine feste Gebühr pro Monat. Dazu kommt die Mehrwertsteuer.",
+        text: "Thurplus misst und verrechnet den geteilten Strom. Dafür bezahlt jedes Haus eine feste Gebühr pro Monat. Dazu kommt die MWST.",
       }],
     },
     {
       title: "Strom in einem Monat", scope: "month",
       steps: [{
         key: "demand", title: "Verbrauch in den Solarstunden", parts: ["consumption", "daytime"],
-        text: "Der Verbrauch im Haushalt wird gleichmässig auf zwölf Monate verteilt. Eine Wärmepumpe braucht den Strom vor allem im Winter. Ihr Verbrauch hat deshalb für jeden Monat einen festen Anteil. Die Anteile stammen aus Messwerten einer Wärmepumpe am Dohlenweg von September 2025 bis August 2026.\nSolarstrom hilft nur, wenn er gleichzeitig gebraucht wird. Die Angabe «Tagsüber zuhause» bestimmt, welcher Teil des Haushaltstroms in die Solarstunden fällt. Bei «Wenig» sind es 35 %, bei «Mittel» 50 % und bei «Viel» 65 %. Die Werte gelten für das ganze Jahr und gleichen lange Sommertage und kurze Wintertage aus. Eine Wärmepumpe läuft unabhängig davon, ob jemand zuhause ist. Für ihren Strom gelten deshalb immer 50 %.",
+        text: "Der Verbrauch im Haushalt wird gleichmässig auf zwölf Monate verteilt. Eine Wärmepumpe braucht den Strom vor allem im Winter, deshalb hat bei ihr jeder Monat einen festen Anteil. Die Anteile stammen aus Messwerten einer Wärmepumpe am Dohlenweg von September 2025 bis August 2026.\nSolarstrom hilft nur, wenn er gleichzeitig gebraucht wird. Die Zeit, in der die Anlagen produzieren, heisst hier Solarstunden. Die Angabe «Tagsüber zuhause» bestimmt, welcher Teil des Haushaltstroms in die Solarstunden fällt. Bei «Wenig» sind es 35 %, bei «Mittel» 50 % und bei «Viel» 65 %. Die Werte gelten vereinfacht für das ganze Jahr. Eine Wärmepumpe läuft unabhängig davon, ob jemand zuhause ist. Für sie gelten deshalb immer 50 %.",
       }, {
         key: "production", title: "Produktion der eigenen Anlage", parts: ["production"],
         text: "Die Anlagengrösse und der Solarertrag ergeben die Produktion pro Jahr. Im Sommer ist sie höher als im Winter, deshalb hat jeder Monat einen festen Anteil. Ohne eigene Anlage ist die Produktion null.",
       }, {
         key: "own", title: "Eigenverbrauch, Überschuss und Restbedarf", parts: ["own", "balance"],
-        text: "Das Haus braucht zuerst seinen eigenen Solarstrom. Es kann höchstens so viel nutzen, wie es produziert, und höchstens so viel, wie es in den Solarstunden braucht. Der kleinere Wert zählt.\nProduziert das Haus mehr, entsteht ein Überschuss. Ist sein Bedarf in den Solarstunden noch nicht gedeckt, bleibt ein Restbedarf.",
+        text: "Das Haus braucht zuerst seinen eigenen Solarstrom. Es kann höchstens so viel nutzen, wie es produziert, und höchstens so viel, wie es in den Solarstunden braucht. Der kleinere Wert zählt.\nProduziert das Haus mehr, entsteht ein Überschuss. Ist sein Verbrauch in den Solarstunden noch nicht gedeckt, bleibt ein Restbedarf.",
       }, {
-        key: "shared", title: "Geteilter Strom in der Siedlung", parts: ["shared"],
-        text: "Nun werden alle Häuser zusammen betrachtet. Geteilt werden kann nur, was vorhanden ist und auch gebraucht wird. Im Winter bleibt wenig übrig, weil die Häuser ihren Solarstrom dann meist selber brauchen.",
+        key: "shared", title: "Geteilter Strom in der Gemeinschaft", parts: ["shared"],
+        text: "Nun zählen alle teilnehmenden Häuser zusammen, also die Gemeinschaft. Geteilt werden kann nur, was vorhanden ist und auch gebraucht wird. Im Winter bleibt wenig übrig, weil die Häuser ihren Solarstrom dann meist selber brauchen.",
       }, {
         key: "trade", title: "Verkauf und Kauf unter Nachbarn", parts: ["sold", "bought"],
-        text: "Der geteilte Strom wird im Verhältnis zum jeweiligen Verbrauch auf die Häuser aufgeteilt. Es zählt der Restbedarf, also der Verbrauch in den Solarstunden, den die eigene Anlage nicht deckt. Wer mehr braucht, bekommt entsprechend mehr.\nDer Verkauf richtet sich nach dem Überschuss. Wer mehr in die Gemeinschaft liefert, verkauft entsprechend mehr.",
+        text: "Der geteilte Strom wird im Verhältnis zum Restbedarf auf die Käufer aufgeteilt. Wer doppelt so viel braucht, bekommt doppelt so viel.\nDer Verkauf wird im Verhältnis zum Überschuss auf die Verkäufer aufgeteilt.",
       }, {
         key: "rest", title: "Netzstrom und Einspeisung", parts: ["rest"],
         text: "Was weder die eigene Anlage noch die Nachbarn decken, kommt aus dem Netz. Überschuss, den kein Nachbar braucht, wird eingespeist.",
@@ -92,20 +92,20 @@ const calculationExplanation = (() => {
       title: "Kosten in einem Jahr", scope: "house",
       steps: [{
         key: "year", title: "Summe über das Jahr", parts: ["year"],
-        text: "Die bisherigen Schritte werden für jeden Monat gemacht. Danach werden die zwölf Monatswerte zusammengezählt.",
+        text: "Die Strommengen werden für jeden Monat berechnet und dann zusammengezählt.",
       }, {
         key: "costs", title: "Kosten ohne und mit Teilnahme", parts: ["without", "with", "benefit"],
-        text: "Ohne Teilnahme kauft das Haus allen fehlenden Strom aus dem Netz und speist den ganzen Überschuss ein. Mit Teilnahme gilt für den Strom unter Nachbarn der Solarpreis, der oben am Regler eingestellt ist. Dazu kommt die Jahresgebühr. Geteilt durch 100 werden aus Rappen Franken. Negative Kosten sind ein Erlös.\nDer Vorteil ist der Unterschied zwischen den beiden Kosten. Ist er positiv, lohnt sich die Teilnahme. Zur Kontrolle lässt er sich auch direkt aus dem gehandelten Strom berechnen.",
+        text: "Ohne Teilnahme bezieht das Haus allen fehlenden Strom aus dem Netz und speist den ganzen Überschuss ein. Mit Teilnahme gilt für den Strom unter Nachbarn der Solarstrompreis, der oben am Regler eingestellt ist. Dazu kommt die Gebühr. Die Division durch 100 macht aus Rappen Franken. Negative Kosten sind ein Erlös.\nDer Vorteil ist der Unterschied zwischen den beiden Kosten. Ist er positiv, lohnt sich die Teilnahme. Zur Kontrolle wird er auch direkt aus den verkauften und gekauften Mengen berechnet.",
       }],
     },
     {
-      title: "Preis und Siedlung",
+      title: "Preis und Gemeinschaft",
       steps: [{
         key: "price", title: "Preisbereich und fairer Preis", parts: ["range", "fair"],
-        text: "Ein Verkäufer braucht einen Mindestpreis, damit er seine Gebühr deckt. Ein Käufer hat aus demselben Grund einen Höchstpreis. Zwischen dem höchsten Mindestpreis und dem tiefsten Höchstpreis zahlt niemand drauf.\nIn diesem Bereich prüft der Rechner die Preise in Schritten von 0.01 Rp. Bei jedem Preis schaut er auf das Haus, das am wenigsten profitiert. Fair ist der Preis, bei dem dieses Haus am besten dasteht. Sind mehrere Preise gleich gut, gilt jener, der am nächsten bei der Mitte des Bereichs liegt.",
+        text: "Ein Verkäufer braucht einen Mindestpreis, damit er seine Gebühr deckt. Ein Käufer hat aus demselben Grund einen Höchstpreis. Bei einem Haus, das kauft und verkauft, entscheidet die grössere Menge. Zwischen dem höchsten Mindestpreis und dem tiefsten Höchstpreis zahlt niemand drauf.\nIn diesem Bereich vergleicht der Rechner die Preise in Schritten von 0.01 Rp. Bei jedem Preis zählt das Haus mit dem kleinsten Vorteil. Fair ist der Preis, bei dem dieser kleinste Vorteil am grössten ist. Sind mehrere Preise gleich gut, gilt jener, der am nächsten bei der Mitte des Bereichs liegt.",
       }, {
-        key: "total", title: "Vorteil der Siedlung", parts: ["total"],
-        text: "Zum Schluss werden die Vorteile aller Häuser zusammengezählt. Der Solarpreis hat darauf keinen Einfluss, weil er nur Geld zwischen den Häusern verschiebt. Das zeigt die Kontrolle, in der er gar nicht vorkommt.",
+        key: "total", title: "Vorteil der Gemeinschaft", parts: ["total"],
+        text: "Zum Schluss werden die Vorteile aller Häuser zusammengezählt. Der Solarstrompreis hat darauf keinen Einfluss, weil er nur Geld zwischen den Häusern verschiebt. In der Kontrolle kommt er deshalb nicht vor.",
       }],
     },
   ];
@@ -246,7 +246,7 @@ const calculationExplanation = (() => {
     return {
       range, fair,
       total: [
-        `Vorteil der Siedlung = ${sum(houses.map(({ benefit }) => benefit), chf)} = CHF ${chf(totalBenefit)}`,
+        `Vorteil der Gemeinschaft = ${sum(houses.map(({ benefit }) => benefit), chf)} = CHF ${chf(totalBenefit)}`,
         "",
         `Kontrolle: ${kwh(annual.sold)} × (${rp(gridRp)} − ${rp(feedInRp)}) ÷ 100 − ${houses.length} × ${chf(feeChf)} = CHF ${chf(totalBenefit)}`,
       ],
@@ -280,13 +280,13 @@ const calculationExplanation = (() => {
       formula = "Netzstrompreis − Gebühr × 100 ÷ Gekauft";
     }
     return {
-      text: `Beim ${name} ${house.bought > 0 && house.sold > 0 ? "decken" : "deckt"} ${gain} genau die Gebühr. Der Vorteil ist dann null. Ist der Solarpreis ${isMinimum ? "tiefer" : "höher"}, zahlt das Haus drauf.`,
+      text: `Beim ${name} ${house.bought > 0 && house.sold > 0 ? "decken" : "deckt"} ${gain} genau die Gebühr. Der Vorteil ist dann null. Ist der Solarstrompreis ${isMinimum ? "tiefer" : "höher"}, zahlt das Haus drauf.`,
       formula: `${name} = ${formula}`,
       lines: [`${name} = ${limitCalculation(result, house)} = ${limitRp(value)} Rp./kWh`],
     };
   }
 
-  // Die Summen der Siedlung gehören dazu, weil sich Kauf und Verkauf eines Hauses nur mit ihnen nachrechnen lassen.
+  // Die Summen der Gemeinschaft gehören dazu, weil sich Kauf und Verkauf eines Hauses nur mit ihnen nachrechnen lassen.
   function houseDetail(result, house, prices) {
     const columns = ["Solarstundenverbrauch", "Produktion", "Eigenverbrauch", "Überschuss", "Restbedarf",
       "Überschuss alle", "Restbedarf alle", "Verkauft", "Gekauft"].map((label) => `${label}\nkWh`);
@@ -303,10 +303,10 @@ const calculationExplanation = (() => {
       },
       parts: [
         own ? limitPart(result, house, own)
-          : { text: "Kauf und Verkauf sind gleich gross. Das Haus hat deshalb keinen Grenzpreis." },
+          : { text: "Kauf und Verkauf sind gleich gross. Das Haus hat deshalb keine Preisgrenze." },
         {
           text: "Der Vorteil besteht aus dem Mehrerlös beim Verkauf und der Ersparnis beim Kauf. Davon wird die Gebühr abgezogen.",
-          formula: "Vorteil = [Verkauft × (Solarpreis − Einspeisevergütung) + Gekauft × (Netzstrompreis − Solarpreis)] ÷ 100 − Gebühr",
+          formula: "Vorteil = [Verkauft × (Solarstrompreis − Einspeisevergütung) + Gekauft × (Netzstrompreis − Solarstrompreis)] ÷ 100 − Gebühr",
           lines: prices.map((price) =>
             `Vorteil bei ${chf(price)} Rp. = ${benefitCalculation(result, house, price)} = CHF ${chf(savingsAt(house, price, result))}`),
         },

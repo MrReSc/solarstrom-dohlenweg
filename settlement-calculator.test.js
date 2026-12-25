@@ -223,11 +223,11 @@ test("prüft JSON-Version, jede Adresse und jede Eingabe vor der Übernahme", ()
   input.houses[0].active = false;
   assert.deepEqual(readState(JSON.parse(JSON.stringify(input))), input);
   assert.throws(() => readState({ ...input, version: input.version - 1 }), /Dateiversion/);
-  assert.throws(() => readState({ ...input, tariffYear: Number(input.tariffYear) }), /Tarif/);
-  assert.throws(() => readState({ ...input, priceRp: -1 }), /Tarif/);
-  assert.throws(() => readState({ ...input, houses: input.houses.slice(1) }), /17 Adressen/);
+  assert.throws(() => readState({ ...input, tariffYear: Number(input.tariffYear) }), /Annahmen/);
+  assert.throws(() => readState({ ...input, priceRp: -1 }), /Annahmen/);
+  assert.throws(() => readState({ ...input, houses: input.houses.slice(1) }), /17 Häuser/);
   input.houses[1].number = 4;
-  assert.throws(() => readState(input), /doppelte Adresse/);
+  assert.throws(() => readState(input), /doppeltes Haus/);
   input.houses[1].number = 6;
   input.houses[1].consumptionKwh = -1;
   assert.throws(() => readState(input), /Dohlenweg 6/);
@@ -282,8 +282,8 @@ test("rechnet mit einem selber eingegebenen Netzstrompreis wie mit einem gleich 
 test("speichert den eigenen Netzstrompreis und weist ungültige Werte zurück", () => {
   const input = { ...blankState(), tariffYear: "custom", gridPriceRp: 31.5 };
   assert.deepEqual(readState(JSON.parse(JSON.stringify(input))), input);
-  assert.throws(() => readState({ ...input, gridPriceRp: 0 }), /Tarif/);
-  assert.throws(() => readState({ ...input, gridPriceRp: "31.5" }), /Tarif/);
+  assert.throws(() => readState({ ...input, gridPriceRp: 0 }), /Annahmen/);
+  assert.throws(() => readState({ ...input, gridPriceRp: "31.5" }), /Annahmen/);
 });
 
 test("wendet den MWST-Satz auf Tarif, eigenen Netzstrompreis und Gebühr an", () => {
@@ -306,6 +306,6 @@ test("wendet den MWST-Satz auf Tarif, eigenen Netzstrompreis und Gebühr an", ()
 test("speichert den MWST-Satz und weist ungültige Werte zurück", () => {
   const input = { ...blankState(), vatPercent: 8.5 };
   assert.deepEqual(readState(JSON.parse(JSON.stringify(input))), input);
-  assert.throws(() => readState({ ...input, vatPercent: -1 }), /Tarif/);
-  assert.throws(() => readState({ ...input, vatPercent: undefined }), /Tarif/);
+  assert.throws(() => readState({ ...input, vatPercent: -1 }), /Annahmen/);
+  assert.throws(() => readState({ ...input, vatPercent: undefined }), /Annahmen/);
 });

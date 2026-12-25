@@ -7,6 +7,8 @@ const { explain } = calculationExplanation;
 
 const byId = (id) => document.getElementById(id);
 const storageKey = "solarstrom.dohlenweg.v1";
+const savedMessage = "Deine Angaben werden nur in diesem Browser gespeichert.";
+const notSavedMessage = "Der Browser kann deine Angaben nicht speichern. Sichere sie mit «Exportieren».";
 const quantity = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
 const editable = new Intl.NumberFormat("de-CH", { useGrouping: false, maximumFractionDigits: 20 });
 const money = new Intl.NumberFormat("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -110,26 +112,26 @@ function loadSaved() {
   try {
     saved = localStorage.getItem(storageKey);
   } catch {
-    report(storageStatus, "Der Browser erlaubt kein lokales Speichern. Sichere deine Angaben mit dem Export.", true);
+    report(storageStatus, notSavedMessage, true);
     return;
   }
-  report(storageStatus, "Deine Angaben werden in diesem Browser gespeichert.");
+  report(storageStatus, savedMessage);
   if (!saved) {
     return;
   }
   try {
     state = readState(JSON.parse(saved));
   } catch {
-    report(storageStatus, "Die gespeicherten Angaben konnten nicht geladen werden.", true);
+    report(storageStatus, "Die gespeicherten Angaben konnten nicht geladen werden. Es gelten die Startwerte.", true);
   }
 }
 
 function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(state));
-    report(storageStatus, "Deine Angaben sind in diesem Browser gespeichert.");
+    report(storageStatus, savedMessage);
   } catch {
-    report(storageStatus, "Der Browser konnte nicht speichern. Sichere deine Angaben mit dem Export.", true);
+    report(storageStatus, notSavedMessage, true);
   }
 }
 
@@ -238,13 +240,13 @@ function benefitScale(result) {
 }
 
 function renderBenefitRow(row, outcome, result, scale) {
-  // Ohne Karte ist das Diagramm der einzige Weg zu einem Haus, das nicht mitmacht.
+  // Ohne Karte ist das Diagramm der einzige Weg zu einem Haus, das nicht teilnimmt.
   row.hidden = outcome === "inactive" && !byId("map-viewport").hidden;
   const value = row.querySelector(".benefit-value");
   const zero = scale ? scale(0) : 0;
   row.style.setProperty("--zero", `${zero}%`);
   if (!result) {
-    value.textContent = { inactive: "Macht nicht mit", missing: "Angaben fehlen", ready: "Erfasst" }[outcome];
+    value.textContent = { inactive: "Nimmt nicht teil", missing: "Angaben fehlen", ready: "Vollständig" }[outcome];
     return;
   }
   value.textContent = formatBenefit(result.benefit).replace("CHF ", "");
@@ -255,7 +257,7 @@ function renderBenefitRow(row, outcome, result, scale) {
 
 function renderHouseButtons() {
   const labels = {
-    inactive: "macht nicht mit", missing: "Angaben fehlen", ready: "Angaben vollständig", gain: "lohnt sich", loss: "lohnt sich nicht",
+    inactive: "nimmt nicht teil", missing: "Angaben fehlen", ready: "Angaben vollständig", gain: "lohnt sich", loss: "lohnt sich nicht",
   };
   const present = new Set();
   const scale = calculation.houses && benefitScale(calculation);
@@ -324,9 +326,9 @@ function renderHouseResult() {
   line.dataset.outcome = house.active && (invalid || tooHigh) ? "invalid" : outcome;
   byId("house-result-amount").textContent = result ? `${formatBenefit(result.benefit)} / Jahr` : "";
   byId("house-result-label").textContent = {
-    missing: invalid ? "Bitte eine gültige Zahl eingeben."
-      : tooHigh ? "Die Wärmepumpe braucht mehr als der ganze Stromverbrauch. Bitte die Werte prüfen."
-      : `Es fehlt noch: ${[missing.capacity && "Anlagengrösse", missing.consumption && "Stromverbrauch", missing.heatPump && "Verbrauch der Wärmepumpe"].filter(Boolean).join(", ")}.`,
+    missing: invalid ? "Gib eine gültige Zahl ein."
+      : tooHigh ? "Die Wärmepumpe verbraucht mehr als das ganze Haus. Prüfe die beiden Werte."
+      : `Es fehlt: ${[missing.capacity && "Anlagengrösse", missing.consumption && "Stromverbrauch", missing.heatPump && "Verbrauch der Wärmepumpe"].filter(Boolean).join(", ")}.`,
     ready: "Angaben vollständig.",
   }[outcome] ?? "";
 }
@@ -342,19 +344,19 @@ function renderSettings() {
 function describeResult(result) {
   switch (result.status) {
     case "no-participants":
-      return ["Kein Haus macht mit", "Wähle ein Haus auf der Karte und schalte «Macht mit» ein."];
+      return ["Kein Haus nimmt teil", "Wähle ein Haus und schalte «Nimmt teil» ein."];
     case "incomplete": {
       const count = result.missing.length;
       const houses = count === 1 ? "Bei einem Haus fehlen Angaben." : `Bei ${count} von ${result.activeCount} Häusern fehlen Angaben.`;
-      const settings = "Unter «Berechnung im Detail» fehlt ein Wert.";
+      const settings = "Unter «Berechnung im Detail» fehlt eine Annahme.";
       return ["Noch kein Ergebnis", [count && houses, result.missingSettings && settings].filter(Boolean).join(" ")];
     }
     case "feasible":
       return ["", ""];
     case "no-trade":
-      return ["Lohnt sich so nicht", "Die Häuser können untereinander keinen Solarstrom teilen. Es bleiben nur die Gebühren."];
+      return ["Lohnt sich so nicht", "Die Häuser können keinen Solarstrom teilen. Jedes bezahlt nur die Gebühr."];
     default:
-      return ["Kein Preis passt für alle", "Verschiebe den Preis, um zu sehen, für wen es sich lohnt."];
+      return ["Kein Preis passt für alle", "Verschiebe den Regler, um zu sehen, für wen es sich lohnt."];
   }
 }
 
@@ -757,7 +759,7 @@ byId("export-data").addEventListener("click", () => {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  report(importStatus, "Die Datei wurde zum Download bereitgestellt.");
+  report(importStatus, "Die Exportdatei wird heruntergeladen.");
 });
 byId("import-data").addEventListener("click", () => importFile.click());
 importFile.addEventListener("change", async () => {
@@ -771,7 +773,7 @@ importFile.addEventListener("change", async () => {
   try {
     imported = readState(JSON.parse(await file.text()));
   } catch (error) {
-    const message = error instanceof SyntaxError ? "Die Datei enthält kein gültiges JSON." : error.message;
+    const message = error instanceof SyntaxError ? "Die Datei ist keine gültige Exportdatei." : error.message;
     report(importStatus, `Import fehlgeschlagen. ${message}`, true);
     return;
   }
@@ -779,7 +781,7 @@ importFile.addEventListener("change", async () => {
   confirmReplace({
     state: imported, origin: byId("import-data"),
     title: "Angaben aus Datei übernehmen?",
-    text: "Die Datei ersetzt die aktuellen Angaben aller 17 Häuser.",
+    text: "Die Datei ersetzt die Angaben aller 17 Häuser, die Annahmen und den Solarstrompreis.",
     action: "Angaben ersetzen",
     done: "Die Angaben wurden aus der Datei übernommen.",
   });
@@ -787,14 +789,14 @@ importFile.addEventListener("change", async () => {
 byId("reset-initial").addEventListener("click", () => confirmReplace({
   state: initialState(), origin: byId("reset-initial"),
   title: "Auf Startwerte zurücksetzen?",
-  text: "Die geschätzten Startwerte ersetzen die Angaben aller 17 Häuser, den Tarif und die Rechenannahmen.",
+  text: "Die Startwerte ersetzen die Angaben aller 17 Häuser, die Annahmen und den Solarstrompreis.",
   action: "Zurücksetzen",
   done: "Die Startwerte wurden wiederhergestellt.",
 }));
 byId("reset-empty").addEventListener("click", () => confirmReplace({
   state: emptyState(), origin: byId("reset-empty"),
   title: "Alle Angaben leeren?",
-  text: "Verbrauch, Anlagen und Wärmepumpen aller 17 Häuser werden gelöscht. Tarif und Rechenannahmen gehen auf die Startwerte zurück.",
+  text: "Die Angaben aller 17 Häuser werden gelöscht, und alle Häuser nehmen teil. Annahmen und Solarstrompreis werden auf die Startwerte zurückgesetzt.",
   action: "Angaben leeren",
   done: "Alle Angaben wurden geleert.",
 }));
