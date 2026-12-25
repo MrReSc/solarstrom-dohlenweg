@@ -405,7 +405,7 @@ function renderPrice(result) {
   if (hasResult) {
     const count = `${result.positiveCount} von ${result.houses.length}`;
     byId("price-number").textContent = money.format(result.chosenPriceRp);
-    byId("price-positive-count").textContent = `${count} Häusern`;
+    byId("price-positive-count").textContent = count;
     byId("price-total").textContent = `${formatBenefit(result.totalBenefit)} / Jahr`;
     renderSlider(result);
     announcement += ` Lohnt sich für ${count} Häusern.`;

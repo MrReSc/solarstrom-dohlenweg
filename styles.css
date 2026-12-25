@@ -120,13 +120,8 @@ table {
 /* Preisband */
 
 .price-band {
-  padding-block: 22px 30px;
+  padding-block: 26px;
   background: var(--sun);
-}
-
-.price-band h1 {
-  font-size: var(--text-l);
-  font-weight: 700;
 }
 
 /* Die äusseren Spalten sind fest. Sonst würde der Regler unter dem Finger seine Breite ändern, wenn eine Zahl länger wird. */
@@ -136,12 +131,16 @@ table {
   align-items: center;
   gap: 24px clamp(32px, 5vw, 84px);
   min-height: 148px;
-  margin-top: 20px;
 }
 
-/* Ohne Ergebnis gibt es keinen Preis. Der Hinweis rückt deshalb an dessen Stelle. */
+/* Ohne Ergebnis gibt es keinen Preis. Der Hinweis rückt deshalb an dessen Stelle unter den Titel. */
+[data-outcome="pending"] .price {
+  align-content: center;
+  row-gap: 6px;
+}
+
 [data-outcome="pending"] .price-main {
-  display: none;
+  grid-column: 1 / -1;
 }
 
 [data-outcome="pending"] .price-middle {
@@ -157,11 +156,15 @@ table {
   justify-content: start;
 }
 
-.price h2,
+/* Der Titel der Seite beschriftet zugleich den Preis. Er bleibt deshalb so ruhig wie die übrigen Beschriftungen. */
+.price h1,
 .price-breakdown dt {
   font-size: var(--text-m);
-  letter-spacing: normal;
   font-weight: 500;
+}
+
+.price h1 {
+  line-height: 1.25;
 }
 
 .price-amount {
@@ -1342,17 +1345,16 @@ select {
 
 @media (max-width: 1180px) {
   .price-band {
-    padding-block: 14px 10px;
+    padding-block: 16px 14px;
   }
 
   .price {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0 clamp(24px, 3.5vw, 36px);
     min-height: 0;
-    margin-top: 10px;
   }
 
-  .price h2,
+  .price h1,
   .price-breakdown dt {
     font-size: var(--text-s);
   }
@@ -1394,15 +1396,15 @@ select {
 }
 
 /* Karte, Haus und Diagramm liegen hier nicht mehr nebeneinander. Das Band bleibt deshalb stehen, damit die Wirkung des
-   Preises überall neben dem Regler sichtbar ist. Nur der Titel scrollt weg. Im Querformat des Handys fehlt die Höhe dafür. */
+   Preises überall neben dem Regler sichtbar ist. Im Querformat des Handys fehlt die Höhe dafür. */
 @media (max-width: 1180px) and (min-height: 500px) {
   html {
-    scroll-padding-top: 140px;
+    scroll-padding-top: 145px;
   }
 
   .price-band {
     position: sticky;
-    top: -42px;
+    top: 0;
     z-index: 2;
   }
 }
@@ -1417,7 +1419,7 @@ select {
 
 @media (max-width: 740px) {
   html {
-    scroll-padding-top: 200px;
+    scroll-padding-top: 220px;
   }
 
   .shell {
@@ -1427,13 +1429,26 @@ select {
   .price {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
-    gap: 6px 16px;
-    margin-top: 8px;
+    gap: 2px 16px;
+  }
+
+  /* Titel und Zahl liegen einzeln im Raster, damit der Titel über die ganze Breite auf einer Zeile Platz hat. */
+  .price-main {
+    display: contents;
+  }
+
+  .price h1 {
+    grid-column: 1 / -1;
   }
 
   .price-middle {
-    grid-row: 2;
+    grid-row: 3;
     grid-column: 1 / -1;
+    margin-top: 12px;
+  }
+
+  [data-outcome="pending"] .price-middle {
+    margin-top: 0;
   }
 
   .price-amount {
