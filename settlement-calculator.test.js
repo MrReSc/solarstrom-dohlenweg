@@ -244,15 +244,15 @@ test("verteilt den Strom der Wärmepumpe mit Schwerpunkt im Winter ohne den Jahr
   approximately(withPump.months[6].consumption, 250);
   // Der Pumpenstrom fällt in Monate mit wenig Überschuss. Dadurch kann das Haus weniger Solarstrom kaufen.
   approximately(without.bought, 110 + 250 * 9 + 190 + 110);
-  approximately(withPump.bought, 110 + 270 + 305 + 215 + 155 + 3 * 125 + 170 + 215 + 190 + 110);
+  approximately(withPump.bought, 110 + 270 + 269 + 197 + 149 + 3 * 125 + 161 + 197 + 190 + 110);
 });
 
 test("wendet die Anwesenheit nur auf den Haushaltstrom an", () => {
   const daytime = (profile, hasHeatPump, month) =>
     calculate([house(6, { kwh: 6000, hasHeatPump, profile })]).houses[0].months[month].daytime;
   // Im Januar braucht der Haushalt 250 kWh und die Wärmepumpe 720 kWh. Im Juli steht die Wärmepumpe still.
-  approximately(daytime("low", true, 0), 250 * 0.35 + 720 * 0.5);
-  approximately(daytime("high", true, 0), 250 * 0.65 + 720 * 0.5);
+  approximately(daytime("low", true, 0), 250 * 0.35 + 720 * 0.4);
+  approximately(daytime("high", true, 0), 250 * 0.65 + 720 * 0.4);
   approximately(daytime("high", true, 6), 250 * 0.65);
   approximately(daytime("high", false, 0), 500 * 0.65);
 });

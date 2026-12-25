@@ -8,8 +8,9 @@ const solarCalculator = (() => {
   // auf eine Stundenrechnung der Siedlung mit gemessener Produktion von August 2025 bis Juli 2026 und typischen Tagesverläufen.
   const DAY_SHARES = { low: 0.35, medium: 0.5, high: 0.65 };
   // Eine Wärmepumpe läuft nach Wetter und Steuerung, unabhängig davon ob jemand zuhause ist. Der Wert ist mit derselben
-  // Stundenrechnung und den Messwerten einer Wärmepumpe am Dohlenweg abgestimmt.
-  const HEAT_PUMP_DAY_SHARE = 0.5;
+  // Stundenrechnung auf eine Wärmepumpe abgestimmt, die Tag und Nacht gleichmässig läuft. Die gemessene Wärmepumpe am
+  // Dohlenweg taugt dafür nicht, weil sie im Herbst und Frühling nachts von Hand ausgeschaltet wird.
+  const HEAT_PUMP_DAY_SHARE = 0.4;
   // Geprüft mit den Messwerten einer Anlage am Dohlenweg von Juni 2024 bis November 2026 und mit Satellitendaten für alle
   // Dachrichtungen. Für die ganze Siedlung weichen die Anteile weniger als 1.5 Prozentpunkte ab, der Ertrag von 1000 kWh/kWp
   // liegt rund 4 % unter dem gerechneten Wert. Eigene Anteile pro Haus ändern das Ergebnis kaum und fehlen deshalb.

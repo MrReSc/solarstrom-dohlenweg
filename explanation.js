@@ -32,7 +32,7 @@ const calculationExplanation = (() => {
     grid: "Netzstrompreis = (Energie + Netznutzung + lokale Abgaben + Swissgrid + Bundesabgaben) × (1 + MWST)",
     fee: "Gebühr = Monatsgebühr × 12 × (1 + MWST)",
     consumption: "Ohne Wärmepumpe:  Monatsverbrauch = Jahresverbrauch ÷ 12\nMit Wärmepumpe:   Monatsverbrauch = (Jahresverbrauch − Wärmepumpe) ÷ 12 + Wärmepumpe × Monatsanteil",
-    daytime: "Ohne Wärmepumpe:  Solarstundenverbrauch = Monatsverbrauch × Tagesanteil\nMit Wärmepumpe:   Solarstundenverbrauch = Haushalt × Tagesanteil + Wärmepumpe × 50 %",
+    daytime: "Ohne Wärmepumpe:  Solarstundenverbrauch = Monatsverbrauch × Tagesanteil\nMit Wärmepumpe:   Solarstundenverbrauch = Haushalt × Tagesanteil + Wärmepumpe × 40 %",
     production: "Monatsproduktion = Anlagengrösse × Solarertrag pro Jahr × Monatsanteil",
     own: "Eigenverbrauch = kleinerer Wert von (Monatsproduktion, Solarstundenverbrauch)",
     balance: "Überschuss = Monatsproduktion − Eigenverbrauch\nRestbedarf = Solarstundenverbrauch − Eigenverbrauch",
@@ -70,7 +70,7 @@ const calculationExplanation = (() => {
       title: "Strom in einem Monat", scope: "month",
       steps: [{
         key: "demand", title: "Verbrauch in den Solarstunden", parts: ["consumption", "daytime"],
-        text: "Der Verbrauch im Haushalt wird gleichmässig auf zwölf Monate verteilt. Eine Wärmepumpe braucht den Strom vor allem im Winter, deshalb hat bei ihr jeder Monat einen festen Anteil. Die Anteile stammen aus Messwerten einer Wärmepumpe am Dohlenweg von September 2025 bis August 2026.\nSolarstrom hilft nur, wenn er gleichzeitig gebraucht wird. Die Zeit, in der die Anlagen produzieren, heisst hier Solarstunden. Die Angabe «Tagsüber zuhause» bestimmt, welcher Teil des Haushaltstroms in die Solarstunden fällt. Bei «Wenig» sind es 35 %, bei «Mittel» 50 % und bei «Viel» 65 %. Die Werte gelten vereinfacht für das ganze Jahr. Eine Wärmepumpe läuft unabhängig davon, ob jemand zuhause ist. Für sie gelten deshalb immer 50 %.",
+        text: "Der Verbrauch im Haushalt wird gleichmässig auf zwölf Monate verteilt. Eine Wärmepumpe braucht den Strom vor allem im Winter, deshalb hat bei ihr jeder Monat einen festen Anteil. Die Anteile stammen aus Messwerten einer Wärmepumpe am Dohlenweg von September 2025 bis August 2026.\nSolarstrom hilft nur, wenn er gleichzeitig gebraucht wird. Die Zeit, in der die Anlagen produzieren, heisst hier Solarstunden. Die Angabe «Tagsüber zuhause» bestimmt, welcher Teil des Haushaltstroms in die Solarstunden fällt. Bei «Wenig» sind es 35 %, bei «Mittel» 50 % und bei «Viel» 65 %. Die Werte gelten vereinfacht für das ganze Jahr. Eine Wärmepumpe läuft unabhängig davon, ob jemand zuhause ist. Für sie gelten deshalb immer 40 %. Der Anteil ist kleiner als bei «Mittel», weil sie vor allem im Winter läuft und die Tage dann kurz sind.",
       }, {
         key: "production", title: "Produktion der eigenen Anlage", parts: ["production"],
         text: "Die Anlagengrösse und der Solarertrag ergeben die Produktion pro Jahr. Im Sommer ist sie höher als im Winter, deshalb hat jeder Monat einen festen Anteil. Ohne eigene Anlage ist die Produktion null.",

@@ -47,7 +47,7 @@ test("zeigt den Verbrauch der Wärmepumpe getrennt vom Haushalt", () => {
   const lines = linesFor(state, 6, "demand", 0);
   assert.match(lines, /3[’']000 × 24 % = 720 kWh/);
   assert.match(lines, /250 \+ 720 = 970 kWh/);
-  assert.match(lines, /250 × 65 % \+ 720 × 50 % = 522\.5 kWh/);
+  assert.match(lines, /250 × 65 % \+ 720 × 40 % = 450\.5 kWh/);
 });
 
 test("erklärt die Zuteilung bei knappem Strom", () => {
